@@ -261,70 +261,85 @@
     <div id="toast" class="fixed bottom-5 right-5 bg-white text-black px-4 py-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
     <script>
-        const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ', 'JAN 2028'];
+        const MONTHS = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO', 'JANEIRO 2028'];
+        const MONTH_MAP = {
+            'JAN': 'JANEIRO',
+            'FEV': 'FEVEREIRO',
+            'MAR': 'MARÇO',
+            'ABR': 'ABRIL',
+            'MAI': 'MAIO',
+            'JUN': 'JUNHO',
+            'JUL': 'JULHO',
+            'AGO': 'AGOSTO',
+            'SET': 'SETEMBRO',
+            'OUT': 'OUTUBRO',
+            'NOV': 'NOVEMBRO',
+            'DEZ': 'DEZEMBRO',
+            'JAN 2028': 'JANEIRO 2028'
+        };
         const STORAGE_KEY = 'timeline_goals_v6';
 
         // Dados exatos do arquivo linha_do_tempo_objetivos_5.json (sem "Vendas online (notebooks, etc.)")
         const DEFAULT_GOALS = [
-            { id: "g1", month: "JAN", text: "CNH A", completed: true, color: "default" },
-            { id: "g14", month: "JAN", text: "Procurar outro emprego", completed: false, color: "blue", endMonth: "FEV" },
-            { id: "g2", month: "JAN", text: "Transações imobiliária [pegar certificado]", completed: false, color: "red" },
-            { id: "g3", month: "JAN", text: "Clareamento dental", completed: false, color: "purple", endMonth: "FEV" },
-            { id: "g4", month: "JAN", text: "REMOÇÃO DO SISO [REALIZAR]", completed: false, color: "purple", endMonth: "FEV" },
-            { id: "g5", month: "JAN", text: "Aparelho ortodôntico [colocar]", completed: false, color: "purple", endMonth: "FEV" },
-            { id: "g6", month: "JAN", text: "TRATAMENTO DO TDAH", completed: false, color: "default" },
-            { id: "g8", month: "JAN", text: "PASSAPORTE INTERNACIONAL [FAZER]", completed: false, color: "default" },
-            { id: "g9", month: "JAN", text: "Visto e documentação [Portugal / Paraguai]", completed: false, color: "blue" },
-            { id: "g11", month: "JAN", text: "65KG [peso]", completed: false, color: "purple" },
-            { id: "g10", month: "JAN", text: "Inscrições em aplicativos de entrega", completed: false, color: "green" },
-            { id: "g7", month: "JAN", text: "EAR DE MOTOCICLETA [FAZER]", completed: false, color: "green" },
-            { id: "g16", month: "FEV", text: "66KG [peso]", completed: false, color: "purple" },
-            { id: "g12", month: "FEV", text: "R$ 25.000", completed: false, color: "green" },
-            { id: "g13", month: "FEV", text: "AVISO PRÉVIO [CUMPRIR]", completed: false, color: "green" },
-            { id: "g15", month: "FEV", text: "Inscrições nos aplicativos de entrega", completed: false, color: "green" },
-            { id: "g29", month: "MAR", text: "67KG [peso]", completed: false, color: "purple" },
-            { id: "g17", month: "MAR", text: "Dentes brancos", completed: false, color: "purple" },
-            { id: "g20", month: "MAR", text: "Reaprender a pilotar motocicleta", completed: false, color: "green" },
-            { id: "g21", month: "MAR", text: "Motocicleta 0KM [entrada de R$5000]", completed: false, color: "green" },
-            { id: "g22", month: "MAR", text: "Comprar scooter elétrica", completed: false, color: "green" },
-            { id: "g24", month: "MAR", text: "Extras [procurar apps para freelances]", completed: false, color: "green" },
-            { id: "g25", month: "MAR", text: "Trabalho remoto (avaliador de mídias)", completed: false, color: "green" },
-            { id: "g26", month: "MAR", text: "Trabalhar como motoboy", completed: false, color: "green" },
-            { id: "g27", month: "MAR", text: "E-commerce com tráfego pago", completed: false, color: "green" },
-            { id: "g28", month: "MAR", text: "Fazer jogos e animações com IA", completed: false, color: "green" },
-            { id: "g30", month: "ABR", text: "68KG [peso]", completed: false, color: "purple" },
-            { id: "g31", month: "MAI", text: "69KG [peso]", completed: false, color: "purple" },
-            { id: "g32", month: "JUN", text: "70 kg [PESO]", completed: false, color: "purple" },
-            { id: "g33", month: "JUN", text: "Postura corporal corrigida", completed: false, color: "purple" },
-            { id: "g34", month: "JUL", text: "R$ 30.000 guardados", completed: false, color: "green" },
-            { id: "g35", month: "JUL", text: "Mudar para a Europa (R$ 30.000)", completed: false, color: "green" },
-            { id: "g36", month: "JUL", text: "Embora de Foz do Iguaçu", completed: false, color: "green" },
-            { id: "g37", month: "JUL", text: "Ir morar em outra cidade/estado GRANDE do Brasil", completed: false, color: "green" },
-            { id: "g38", month: "JUL", text: "Ir morar no Paraguai", completed: false, color: "purple" },
-            { id: "g39", month: "JUL", text: "Empréstimo [R$ 10.000] para viagem", completed: false, color: "green" },
-            { id: "g40", month: "JUL", text: "Finalmente sair da casa da minha mãe", completed: false, color: "default" },
-            { id: "g41", month: "JUL", text: "Viver longe dos parentes", completed: false, color: "default" },
-            { id: "g42", month: "JUL", text: "Tatuagem removida", completed: false, color: "purple" },
-            { id: "g43", month: "JUL", text: "Dentes alinhados", completed: false, color: "purple" },
-            { id: "g44", month: "JUL", text: "Mandíbula definida", completed: false, color: "purple" },
-            { id: "g45", month: "JUL", text: "Formação em design de animação", completed: false, color: "red" },
-            { id: "g46", month: "JUL", text: "2 pós-graduações [iniciar ao mesmo tempo]", completed: false, color: "red" },
-            { id: "g47", month: "DEZ", text: "Calistenia [completado \n15.000 exercícios]", completed: false, color: "purple" },
-            { id: "g48", month: "DEZ", text: "Boca calada [não ter contado meus objetivos em 2027]", completed: false, color: "default" },
-            { id: "g49", month: "JAN 2028", text: "Sem usar \ncelular em 2027", completed: false, color: "purple" },
-            { id: "g50", month: "JAN 2028", text: "1 ano sem masturbação", completed: false, color: "purple" },
-            { id: "g51", month: "JAN 2028", text: "Corpo definido [musculoso]", completed: false, color: "purple" },
-            { id: "g52", month: "JAN 2028", text: "Aproximar-me mais de Jesus Cristo", completed: false, color: "blue" },
-            { id: "g55", month: "JAN 2028", text: "Obedecendo a Deus em tudo", completed: false, color: "blue" },
-            { id: "g54", month: "JAN 2028", text: "Vivendo os planos de Deus (abrir mão dos meus projetos)", completed: false, color: "blue" },
-            { id: "g57", month: "JAN 2028", text: "Cruzeiros [tentar me alistar]", completed: false, color: "green" },
-            { id: "g58", month: "JAN 2028", text: "Salário acima de R$ 3.000", completed: false, color: "green" },
-            { id: "g59", month: "JAN 2028", text: "Própria empresa [abrir]", completed: false, color: "green" },
-            { id: "g63", month: "JAN 2028", text: "CNH B", completed: false, color: "green" },
-            { id: "g60", month: "JAN 2028", text: "Poliglota [5 idiomas]", completed: false, color: "red" },
-            { id: "g61", month: "JAN 2028", text: "Formação em Cibersegurança", completed: false, color: "red" },
-            { id: "g62", month: "JAN 2028", text: "Formação em perícia criminal", completed: false, color: "red" },
-            { id: "g64", month: "JAN 2028", text: "Manutenção em scooters elétricas\n[profissional]", completed: false, color: "red" }
+            { id: "g1", month: "JANEIRO", text: "CNH A", completed: true, color: "default" },
+            { id: "g14", month: "JANEIRO", text: "Procurar outro emprego", completed: false, color: "blue", endMonth: "FEVEREIRO" },
+            { id: "g2", month: "JANEIRO", text: "Transações imobiliária [pegar certificado]", completed: false, color: "red" },
+            { id: "g3", month: "JANEIRO", text: "Clareamento dental", completed: false, color: "purple", endMonth: "FEVEREIRO" },
+            { id: "g4", month: "JANEIRO", text: "REMOÇÃO DO SISO [REALIZAR]", completed: false, color: "purple", endMonth: "FEVEREIRO" },
+            { id: "g5", month: "JANEIRO", text: "Aparelho ortodôntico [colocar]", completed: false, color: "purple", endMonth: "FEVEREIRO" },
+            { id: "g6", month: "JANEIRO", text: "TRATAMENTO DO TDAH", completed: false, color: "default" },
+            { id: "g8", month: "JANEIRO", text: "PASSAPORTE INTERNACIONAL [FAZER]", completed: false, color: "default" },
+            { id: "g9", month: "JANEIRO", text: "Visto e documentação [Portugal / Paraguai]", completed: false, color: "blue" },
+            { id: "g11", month: "JANEIRO", text: "65KG [peso]", completed: false, color: "purple" },
+            { id: "g10", month: "JANEIRO", text: "Inscrições em aplicativos de entrega", completed: false, color: "green" },
+            { id: "g7", month: "JANEIRO", text: "EAR DE MOTOCICLETA [FAZER]", completed: false, color: "green" },
+            { id: "g16", month: "FEVEREIRO", text: "66KG [peso]", completed: false, color: "purple" },
+            { id: "g12", month: "FEVEREIRO", text: "R$ 25.000", completed: false, color: "green" },
+            { id: "g13", month: "FEVEREIRO", text: "AVISO PRÉVIO [CUMPRIR]", completed: false, color: "green" },
+            { id: "g15", month: "FEVEREIRO", text: "Inscrições nos aplicativos de entrega", completed: false, color: "green" },
+            { id: "g29", month: "MARÇO", text: "67KG [peso]", completed: false, color: "purple" },
+            { id: "g17", month: "MARÇO", text: "Dentes brancos", completed: false, color: "purple" },
+            { id: "g20", month: "MARÇO", text: "Reaprender a pilotar motocicleta", completed: false, color: "green" },
+            { id: "g21", month: "MARÇO", text: "Motocicleta 0KM [entrada de R$5000]", completed: false, color: "green" },
+            { id: "g22", month: "MARÇO", text: "Comprar scooter elétrica", completed: false, color: "green" },
+            { id: "g24", month: "MARÇO", text: "Extras [procurar apps para freelances]", completed: false, color: "green" },
+            { id: "g25", month: "MARÇO", text: "Trabalho remoto (avaliador de mídias)", completed: false, color: "green" },
+            { id: "g26", month: "MARÇO", text: "Trabalhar como motoboy", completed: false, color: "green" },
+            { id: "g27", month: "MARÇO", text: "E-commerce com tráfego pago", completed: false, color: "green" },
+            { id: "g28", month: "MARÇO", text: "Fazer jogos e animações com IA", completed: false, color: "green" },
+            { id: "g30", month: "ABRIL", text: "68KG [peso]", completed: false, color: "purple" },
+            { id: "g31", month: "MAIO", text: "69KG [peso]", completed: false, color: "purple" },
+            { id: "g32", month: "JUNHO", text: "70 kg [PESO]", completed: false, color: "purple" },
+            { id: "g33", month: "JUNHO", text: "Postura corporal corrigida", completed: false, color: "purple" },
+            { id: "g34", month: "JULHO", text: "R$ 30.000 guardados", completed: false, color: "green" },
+            { id: "g35", month: "JULHO", text: "Mudar para a Europa (R$ 30.000)", completed: false, color: "green" },
+            { id: "g36", month: "JULHO", text: "Embora de Foz do Iguaçu", completed: false, color: "green" },
+            { id: "g37", month: "JULHO", text: "Ir morar em outra cidade/estado GRANDE do Brasil", completed: false, color: "green" },
+            { id: "g38", month: "JULHO", text: "Ir morar no Paraguai", completed: false, color: "purple" },
+            { id: "g39", month: "JULHO", text: "Empréstimo [R$ 10.000] para viagem", completed: false, color: "green" },
+            { id: "g40", month: "JULHO", text: "Finalmente sair da casa da minha mãe", completed: false, color: "default" },
+            { id: "g41", month: "JULHO", text: "Viver longe dos parentes", completed: false, color: "default" },
+            { id: "g42", month: "JULHO", text: "Tatuagem removida", completed: false, color: "purple" },
+            { id: "g43", month: "JULHO", text: "Dentes alinhados", completed: false, color: "purple" },
+            { id: "g44", month: "JULHO", text: "Mandíbula definida", completed: false, color: "purple" },
+            { id: "g45", month: "JULHO", text: "Formação em design de animação", completed: false, color: "red" },
+            { id: "g46", month: "JULHO", text: "2 pós-graduações [iniciar ao mesmo tempo]", completed: false, color: "red" },
+            { id: "g47", month: "DEZEMBRO", text: "Calistenia [completado \n15.000 exercícios]", completed: false, color: "purple" },
+            { id: "g48", month: "DEZEMBRO", text: "Boca calada [não ter contado meus objetivos em 2027]", completed: false, color: "default" },
+            { id: "g49", month: "JANEIRO 2028", text: "Sem usar \ncelular em 2027", completed: false, color: "purple" },
+            { id: "g50", month: "JANEIRO 2028", text: "1 ano sem masturbação", completed: false, color: "purple" },
+            { id: "g51", month: "JANEIRO 2028", text: "Corpo definido [musculoso]", completed: false, color: "purple" },
+            { id: "g52", month: "JANEIRO 2028", text: "Aproximar-me mais de Jesus Cristo", completed: false, color: "blue" },
+            { id: "g55", month: "JANEIRO 2028", text: "Obedecendo a Deus em tudo", completed: false, color: "blue" },
+            { id: "g54", month: "JANEIRO 2028", text: "Vivendo os planos de Deus (abrir mão dos meus projetos)", completed: false, color: "blue" },
+            { id: "g57", month: "JANEIRO 2028", text: "Cruzeiros [tentar me alistar]", completed: false, color: "green" },
+            { id: "g58", month: "JANEIRO 2028", text: "Salário acima de R$ 3.000", completed: false, color: "green" },
+            { id: "g59", month: "JANEIRO 2028", text: "Própria empresa [abrir]", completed: false, color: "green" },
+            { id: "g63", month: "JANEIRO 2028", text: "CNH B", completed: false, color: "green" },
+            { id: "g60", month: "JANEIRO 2028", text: "Poliglota [5 idiomas]", completed: false, color: "red" },
+            { id: "g61", month: "JANEIRO 2028", text: "Formação em Cibersegurança", completed: false, color: "red" },
+            { id: "g62", month: "JANEIRO 2028", text: "Formação em perícia criminal", completed: false, color: "red" },
+            { id: "g64", month: "JANEIRO 2028", text: "Manutenção em scooters elétricas\n[profissional]", completed: false, color: "red" }
         ];
 
         let goals = [];
@@ -333,16 +348,25 @@
 
         function showToast(msg) {
             const toast = document.getElementById('toast');
+            if (!toast) return;
             toast.textContent = msg;
             toast.classList.remove('opacity-0');
             setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function normalizeGoalMonths(goal) {
+            if (MONTH_MAP[goal.month]) goal.month = MONTH_MAP[goal.month];
+            if (goal.endMonth && MONTH_MAP[goal.endMonth]) goal.endMonth = MONTH_MAP[goal.endMonth];
+            return goal;
         }
 
         function loadGoals() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) {
-                    goals = JSON.parse(saved).filter(g => g.id !== 'g23' && g.text !== 'Vendas online (notebooks, etc.)');
+                    goals = JSON.parse(saved)
+                        .filter(g => g.id !== 'g23' && g.text !== 'Vendas online (notebooks, etc.)')
+                        .map(normalizeGoalMonths);
                     saveGoals();
                 } else {
                     goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
@@ -407,7 +431,7 @@
                 title.textContent = 'Novo Objetivo';
                 document.getElementById('goalId').value = '';
                 document.getElementById('goalText').value = '';
-                document.getElementById('goalMonth').value = 'JAN';
+                document.getElementById('goalMonth').value = 'JANEIRO';
                 document.getElementById('goalEndMonth').value = '';
                 document.getElementById('goalCompleted').checked = false;
                 selectedColor = 'default';
@@ -709,7 +733,7 @@
                 try {
                     const parsed = JSON.parse(ev.target.result);
                     if (Array.isArray(parsed)) {
-                        goals = parsed;
+                        goals = parsed.map(normalizeGoalMonths);
                         saveGoals();
                         renderTimeline();
                         showToast('JSON importado com sucesso!');
