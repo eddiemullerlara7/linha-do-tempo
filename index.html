@@ -117,9 +117,13 @@
             position: relative;
             z-index: 15;
             border-radius: 8px;
-            border: 2px dashed #22c55e;
-            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.08);
             pointer-events: none;
+        }
+        .drop-indicator.invalid {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.04);
         }
         .drop-indicator.invalid {
             border-color: #ef4444;
@@ -698,72 +702,63 @@
 
                     const oldRow = goal.row;
                     const oldMonth = goal.month;
-                    const oldEndMonth = goal.endMonth;
 
                     // Se não mudou de lugar, não faz nada
                     if (targetCol === MONTHS.indexOf(oldMonth) && targetRow === oldRow) {
                         return;
                     }
 
-                    if (isMultiMonth(goal)) {
-                        const span = MONTHS.indexOf(goal.endMonth) - MONTHS.indexOf(goal.month);
-                        const newStartCol = targetCol;
-                        const newEndCol = targetCol + span;
+                    // Calcula o intervalo de colunas do objetivo arrastado na posição de destino
+                    const isMulti = isMultiMonth(goal);
+                    const span = isMulti ? (MONTHS.indexOf(goal.endMonth) - MONTHS.indexOf(goal.month)) : 0;
+                    const newStartCol = targetCol;
+                    const newEndCol = targetCol + span;
 
-                        // Encontra todos os objetivos que cruzam a linha de destino
-                        const occupying = goals.filter(g => {
-                            if (g.id === goal.id) return false;
-                            if (g.row !== targetRow) return false;
-                            const gStart = MONTHS.indexOf(g.month);
-                            const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
-                            return !(newEndCol < gStart || newStartCol > gEnd);
-                        });
-
-                        // Move o objetivo arrastado primeiro
-                        goal.month = MONTHS[newStartCol];
+                    // Atualiza o objetivo arrastado para a nova posição exata
+                    goal.month = MONTHS[newStartCol];
+                    if (isMulti) {
                         goal.endMonth = MONTHS[newEndCol];
-                        goal.row = targetRow;
+                    }
+                    goal.row = targetRow;
 
-                        // Move quem estava lá para a linha antiga (ou a próxima linha livre se houver conflito)
-                        occupying.forEach(g => {
-                            const gStart = MONTHS.indexOf(g.month);
-                            const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
-                            g.row = findNearestFreeRow(gStart, gEnd, oldRow, g.id);
-                        });
-                    } else {
-                        // Verifica se há um objetivo na célula de destino (mês + linha)
-                        const occupying = goals.find(g => {
-                            if (g.id === goal.id) return false;
-                            if (g.row !== targetRow) return false;
-                            const gStart = MONTHS.indexOf(g.month);
-                            const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
-                            return targetCol >= gStart && targetCol <= gEnd;
-                        });
+                    // Em vez de trocar de lugar (swap), verifica se há algum objetivo ocupando o mesmo espaço.
+                    // Se houver, empurra os conflitantes para baixo (targetRow + 1 em diante), mantendo a ordem relativa.
+                    const hasConflict = goals.some(g => {
+                        if (g.id === goal.id || g.row !== targetRow) return false;
+                        const gStart = MONTHS.indexOf(g.month);
+                        const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
+                        return !(newEndCol < gStart || newStartCol > gEnd);
+                    });
 
-                        // Atualiza o objetivo arrastado primeiro
-                        goal.month = MONTHS[targetCol];
-                        goal.row = targetRow;
+                    if (hasConflict) {
+                        // Empurra apenas quem realmente colidir (efeito cascata), sem criar buracos extras em linhas vazias
+                        let changed = true;
+                        const movedIds = new Set([goal.id]);
+                        while (changed) {
+                            changed = false;
+                            for (const g of goals) {
+                                if (movedIds.has(g.id)) continue;
+                                const gStart = MONTHS.indexOf(g.month);
+                                const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
 
-                        if (occupying) {
-                            if (!isMultiMonth(occupying)) {
-                                // Troca direta entre dois objetivos de 1 mês
-                                occupying.month = oldMonth;
-                                occupying.row = oldRow;
-                                // Garante que não sobreponha ninguém na nova posição
-                                const occCol = MONTHS.indexOf(occupying.month);
-                                if (!isAreaFree(occCol, occCol, occupying.row, occupying.id)) {
-                                    occupying.row = findNearestFreeRow(occCol, occCol, occupying.row, occupying.id);
+                                // Verifica se g colide com algum objetivo que já está posicionado/movido
+                                const collides = goals.some(other => {
+                                    if (!movedIds.has(other.id) || other.row !== g.row) return false;
+                                    const oStart = MONTHS.indexOf(other.month);
+                                    const oEnd = isMultiMonth(other) ? MONTHS.indexOf(other.endMonth) : oStart;
+                                    return !(gEnd < oStart || gStart > oEnd);
+                                });
+
+                                if (collides) {
+                                    g.row += 1;
+                                    movedIds.add(g.id);
+                                    changed = true;
                                 }
-                            } else {
-                                // Se o objetivo de destino for de vários meses, move ele para uma linha livre próxima da linha antiga
-                                const occStart = MONTHS.indexOf(occupying.month);
-                                const occEnd = MONTHS.indexOf(occupying.endMonth);
-                                occupying.row = findNearestFreeRow(occStart, occEnd, oldRow, occupying.id);
                             }
                         }
                     }
 
-                    // Verificação de segurança: impede 100% qualquer sobreposição na grade inteira
+                    // Verificação de segurança: impede qualquer sobreposição na grade inteira
                     resolveOverlaps(goal.id);
 
                     saveGoals();
