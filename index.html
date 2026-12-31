@@ -87,6 +87,7 @@
             transition: transform 0.15s ease, box-shadow 0.15s ease;
             border: 1px solid rgba(255, 255, 255, 0.25);
             user-select: none;
+            touch-action: none;
         }
         .goal-card:hover {
             transform: translateY(-2px);
@@ -102,6 +103,27 @@
         .goal-card.drag-over {
             outline: 2px dashed #ffffff;
             outline-offset: 2px;
+        }
+        /* Guia visual ao arrastar */
+        .drag-preview {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.9;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+            transform: rotate(1deg) scale(1.03);
+        }
+        .drop-indicator {
+            position: relative;
+            z-index: 15;
+            border-radius: 8px;
+            border: 2px dashed #22c55e;
+            background: rgba(34, 197, 94, 0.14);
+            pointer-events: none;
+        }
+        .drop-indicator.invalid {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.14);
         }
         /* Cores dos cartões (fundo sólido escuro colorido para não deixar a linha branca aparecer dentro) */
         .color-default {
@@ -278,86 +300,86 @@
             'DEC': 'DEZEMBRO',
             'JAN 2028': 'JANEIRO 2028'
         };
-        const STORAGE_KEY = 'timeline_goals_v8';
+        const STORAGE_KEY = 'timeline_goals_v9';
 
-        // Dados exatos do arquivo linha_do_tempo_objetivos (1).json (71 objetivos)
+        // Dados exatos do arquivo linha_do_tempo_objetivos_2.json (com row fixa)
         const DEFAULT_GOALS = [
-            { id: "g1", month: "JANEIRO", text: "CNH A", completed: true, color: "default" },
-            { id: "g1798697571904", month: "JANEIRO", text: "CONCURSO PÚBLICO [ESTUDAR]", completed: false, color: "red", endMonth: "DEZEMBRO" },
-            { id: "g1798699007922", month: "JANEIRO", text: "Transações imobiliárias [estudar]", completed: false, color: "red", endMonth: "JUNHO" },
-            { id: "g49", month: "JANEIRO", text: "Sem usar celular em 2027", completed: false, color: "purple", endMonth: "DEZEMBRO" },
-            { id: "g11", month: "JANEIRO", text: "65KG [peso]", completed: false, color: "purple" },
-            { id: "g16", month: "FEVEREIRO", text: "66KG [peso]", completed: false, color: "purple" },
-            { id: "g1798699173979", month: "JANEIRO", text: "Calistenia \n[1100 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699197553", month: "FEVEREIRO", text: "Calistenia \n[2200 exercícios]", completed: false, color: "purple" },
-            { id: "g5", month: "JANEIRO", text: "Aparelho ortodôntico [colocar]", completed: false, color: "purple", endMonth: "FEVEREIRO" },
-            { id: "g3", month: "JANEIRO", text: "Clareamento dental", completed: false, color: "purple", endMonth: "FEVEREIRO" },
-            { id: "g4", month: "JANEIRO", text: "REMOÇÃO DO SISO [REALIZAR]", completed: false, color: "purple", endMonth: "FEVEREIRO" },
-            { id: "g14", month: "JANEIRO", text: "Procurar outro emprego", completed: false, color: "green", endMonth: "FEVEREIRO" },
-            { id: "g10", month: "JANEIRO", text: "Inscrições em aplicativos de entrega", completed: false, color: "green", endMonth: "FEVEREIRO" },
-            { id: "g9", month: "JANEIRO", text: "Visto e documentação [Portugal / Paraguai]", completed: false, color: "green" },
-            { id: "g7", month: "JANEIRO", text: "EAR DE MOTOCICLETA [FAZER]", completed: false, color: "green" },
-            { id: "g6", month: "JANEIRO", text: "TRATAMENTO DO TDAH", completed: false, color: "default" },
-            { id: "g8", month: "JANEIRO", text: "PASSAPORTE INTERNACIONAL [FAZER]", completed: false, color: "default" },
-            { id: "g2", month: "JANEIRO", text: "Transações imobiliária [pegar certificado]", completed: false, color: "red" },
-            { id: "g12", month: "FEVEREIRO", text: "R$ 25.000", completed: false, color: "green" },
-            { id: "g13", month: "FEVEREIRO", text: "AVISO PRÉVIO [CUMPRIR]", completed: false, color: "green" },
-            { id: "g29", month: "MARÇO", text: "67KG [peso]", completed: false, color: "purple" },
-            { id: "g1798699271343", month: "MARÇO", text: "Calistenia \n[3300 exercícios]", completed: false, color: "purple" },
-            { id: "g17", month: "MARÇO", text: "Dentes brancos", completed: false, color: "purple" },
-            { id: "g20", month: "MARÇO", text: "Reaprender a pilotar motocicleta", completed: false, color: "green" },
-            { id: "g21", month: "MARÇO", text: "Motocicleta 0KM [entrada de R$5000]", completed: false, color: "green" },
-            { id: "g22", month: "MARÇO", text: "Comprar scooter elétrica", completed: false, color: "green" },
-            { id: "g24", month: "MARÇO", text: "Extras [procurar apps para freelances]", completed: false, color: "green" },
-            { id: "g25", month: "MARÇO", text: "Trabalho remoto [avaliador de mídias]", completed: false, color: "green" },
-            { id: "g26", month: "MARÇO", text: "Trabalhar como motoboy", completed: false, color: "green" },
-            { id: "g27", month: "MARÇO", text: "E-commerce com tráfego pago", completed: false, color: "green" },
-            { id: "g28", month: "MARÇO", text: "Jogos e animações com IA [ganhar dinheiro]", completed: false, color: "green" },
-            { id: "g30", month: "ABRIL", text: "68KG [peso]", completed: false, color: "purple" },
-            { id: "g31", month: "MAIO", text: "69KG [peso]", completed: false, color: "purple" },
-            { id: "g32", month: "JUNHO", text: "70 kg [PESO]", completed: false, color: "purple" },
-            { id: "g1798699346356", month: "JUNHO", text: "Calistenia \n[6600 exercícios]", completed: false, color: "purple" },
-            { id: "g33", month: "JUNHO", text: "Postura corporal corrigida", completed: false, color: "purple" },
-            { id: "g42", month: "JULHO", text: "Tatuagem removida", completed: false, color: "purple" },
-            { id: "g1798699387716", month: "JULHO", text: "Calistenia \n[7700 exercícios]", completed: false, color: "purple" },
-            { id: "g44", month: "JULHO", text: "Mandíbula definida", completed: false, color: "purple" },
-            { id: "g43", month: "JULHO", text: "Dentes alinhados", completed: false, color: "purple" },
-            { id: "g34", month: "JULHO", text: "R$ 30.000", completed: false, color: "green" },
-            { id: "g35", month: "JULHO", text: "Mudar para a Europa [R$30.000]", completed: false, color: "green" },
-            { id: "g36", month: "JULHO", text: "Embora de Foz do Iguaçu", completed: false, color: "green" },
-            { id: "g37", month: "JULHO", text: "Ir morar em outra cidade/estado GRANDE do Brasil", completed: false, color: "green" },
-            { id: "g38", month: "JULHO", text: "Ir morar no Paraguai", completed: false, color: "green" },
-            { id: "g39", month: "JULHO", text: "Empréstimo para \nsair do Brasil \n[R$10.000]", completed: false, color: "green" },
-            { id: "g40", month: "JULHO", text: "Finalmente sair da casa da minha mãe", completed: false, color: "default" },
-            { id: "g41", month: "JULHO", text: "Viver longe dos parentes", completed: false, color: "default" },
-            { id: "g45", month: "JULHO", text: "Formação em design de animação", completed: false, color: "red" },
-            { id: "g46", month: "JULHO", text: "2 pós-graduações [iniciar ao mesmo tempo]", completed: false, color: "red" },
-            { id: "g47", month: "DEZEMBRO", text: "Calistenia [completado \n13000 exercícios]", completed: false, color: "purple" },
-            { id: "g48", month: "DEZEMBRO", text: "Boca calada [não ter contado meus objetivos em 2027]", completed: false, color: "default" },
-            { id: "g50", month: "JANEIRO 2028", text: "1 ano sem masturbação", completed: false, color: "purple" },
-            { id: "g51", month: "JANEIRO 2028", text: "Corpo definido [musculoso]", completed: false, color: "purple" },
-            { id: "g52", month: "JANEIRO 2028", text: "Aproximar-me mais de Jesus Cristo", completed: false, color: "blue" },
-            { id: "g55", month: "JANEIRO 2028", text: "Obedecendo a Deus em tudo", completed: false, color: "blue" },
-            { id: "g54", month: "JANEIRO 2028", text: "Vivendo os planos de Deus (abrir mão dos meus projetos)", completed: false, color: "blue" },
-            { id: "g57", month: "JANEIRO 2028", text: "Cruzeiros [tentar me alistar]", completed: false, color: "green" },
-            { id: "g58", month: "JANEIRO 2028", text: "Salário acima de R$ 3.000", completed: false, color: "green" },
-            { id: "g59", month: "JANEIRO 2028", text: "Própria empresa [abrir]", completed: false, color: "green" },
-            { id: "g63", month: "JANEIRO 2028", text: "CNH B", completed: false, color: "green" },
-            { id: "g60", month: "JANEIRO 2028", text: "Poliglota [5 idiomas]", completed: false, color: "red" },
-            { id: "g61", month: "JANEIRO 2028", text: "Formação em Cibersegurança", completed: false, color: "red" },
-            { id: "g62", month: "JANEIRO 2028", text: "Formação em perícia criminal", completed: false, color: "red" },
-            { id: "g64", month: "JANEIRO 2028", text: "Manutenção em scooters elétricas\n[profissional]", completed: false, color: "red" },
-            { id: "g1798699307929", month: "ABRIL", text: "Calistenia \n[4400 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699330423", month: "MAIO", text: "Calistenia \n[5500 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699439567", month: "SETEMBRO", text: "Calistenia \n[9900 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699486704", month: "OUTUBRO", text: "Calistenia \n[11000 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699513692", month: "NOVEMBRO", text: "Calistenia \n[12100 exercícios]", completed: false, color: "purple" },
-            { id: "g1798699421841", month: "AGOSTO", text: "Calistenia \n[8800 exercícios]", completed: false, color: "purple" }
+            { id: "g1", month: "JANEIRO", text: "CNH A", completed: true, color: "default", row: 3 },
+            { id: "g1798697571904", month: "JANEIRO", text: "CONCURSO PÚBLICO [ESTUDAR]", completed: false, color: "red", endMonth: "DEZEMBRO", row: 6 },
+            { id: "g1798699007922", month: "JANEIRO", text: "Transações imobiliárias [estudar]", completed: false, color: "red", endMonth: "JUNHO", row: 8 },
+            { id: "g49", month: "JANEIRO", text: "Sem usar celular em 2027", completed: false, color: "purple", endMonth: "DEZEMBRO", row: 5 },
+            { id: "g11", month: "JANEIRO", text: "65KG [peso]", completed: false, color: "purple", row: 4 },
+            { id: "g16", month: "FEVEREIRO", text: "66KG [peso]", completed: false, color: "purple", row: 3 },
+            { id: "g1798699173979", month: "JANEIRO", text: "Calistenia \n[1100 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699197553", month: "FEVEREIRO", text: "Calistenia \n[2200 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g5", month: "JANEIRO", text: "Aparelho ortodôntico [colocar]", completed: false, color: "purple", endMonth: "FEVEREIRO", row: 9 },
+            { id: "g3", month: "JANEIRO", text: "Clareamento dental", completed: false, color: "purple", endMonth: "FEVEREIRO", row: 10 },
+            { id: "g4", month: "JANEIRO", text: "REMOÇÃO DO SISO [REALIZAR]", completed: false, color: "purple", endMonth: "FEVEREIRO", row: 11 },
+            { id: "g14", month: "JANEIRO", text: "Procurar outro emprego", completed: false, color: "green", endMonth: "FEVEREIRO", row: 12 },
+            { id: "g10", month: "JANEIRO", text: "Inscrições em aplicativos de entrega", completed: false, color: "green", endMonth: "FEVEREIRO", row: 13 },
+            { id: "g9", month: "JANEIRO", text: "Visto e documentação [Portugal / Paraguai]", completed: false, color: "green", row: 14 },
+            { id: "g7", month: "JANEIRO", text: "EAR DE MOTOCICLETA [FAZER]", completed: false, color: "green", row: 15 },
+            { id: "g6", month: "JANEIRO", text: "TRATAMENTO DO TDAH", completed: false, color: "default", row: 16 },
+            { id: "g8", month: "JANEIRO", text: "PASSAPORTE INTERNACIONAL [FAZER]", completed: false, color: "default", row: 17 },
+            { id: "g2", month: "JANEIRO", text: "Transações imobiliária [pegar certificado]", completed: false, color: "red", row: 18 },
+            { id: "g13", month: "FEVEREIRO", text: "AVISO PRÉVIO [CUMPRIR]", completed: false, color: "green", row: 14 },
+            { id: "g29", month: "MARÇO", text: "67KG [peso]", completed: false, color: "purple", row: 3 },
+            { id: "g1798699271343", month: "MARÇO", text: "Calistenia \n[3300 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g20", month: "MARÇO", text: "Reaprender a pilotar motocicleta", completed: false, color: "green", row: 9 },
+            { id: "g21", month: "MARÇO", text: "Motocicleta 0KM [entrada de R$5000]", completed: false, color: "green", row: 10 },
+            { id: "g22", month: "MARÇO", text: "Comprar scooter elétrica", completed: false, color: "green", row: 11 },
+            { id: "g24", month: "MARÇO", text: "Extras [procurar apps para freelances]", completed: false, color: "green", row: 12 },
+            { id: "g25", month: "MARÇO", text: "Trabalho remoto [avaliador de mídias]", completed: false, color: "green", row: 13 },
+            { id: "g26", month: "MARÇO", text: "Trabalhar como motoboy", completed: false, color: "green", row: 14 },
+            { id: "g27", month: "MARÇO", text: "E-commerce com tráfego pago", completed: false, color: "green", row: 15 },
+            { id: "g28", month: "MARÇO", text: "Jogos e animações com IA [ganhar dinheiro]", completed: false, color: "green", row: 16 },
+            { id: "g30", month: "ABRIL", text: "68KG [peso]", completed: false, color: "purple", row: 3 },
+            { id: "g31", month: "MAIO", text: "69KG [peso]", completed: false, color: "purple", row: 3 },
+            { id: "g32", month: "JUNHO", text: "70 kg [PESO]", completed: false, color: "purple", row: 3 },
+            { id: "g1798699346356", month: "JUNHO", text: "Calistenia \n[6600 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g33", month: "JUNHO", text: "Postura corporal corrigida", completed: false, color: "purple", row: 9 },
+            { id: "g42", month: "JULHO", text: "Tatuagem removida", completed: false, color: "purple", row: 3 },
+            { id: "g1798699387716", month: "JULHO", text: "Calistenia \n[7700 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g44", month: "JULHO", text: "Mandíbula definida", completed: false, color: "purple", row: 4 },
+            { id: "g43", month: "JULHO", text: "Dentes alinhados", completed: false, color: "purple", row: 8 },
+            { id: "g34", month: "JULHO", text: "R$ 30.000", completed: false, color: "green", row: 9 },
+            { id: "g35", month: "JULHO", text: "Mudar para a Europa [R$30.000]", completed: false, color: "green", row: 10 },
+            { id: "g36", month: "JULHO", text: "Embora de Foz do Iguaçu", completed: false, color: "green", row: 11 },
+            { id: "g37", month: "JULHO", text: "Ir morar em outra cidade/estado GRANDE do Brasil", completed: false, color: "green", row: 12 },
+            { id: "g38", month: "JULHO", text: "Ir morar no Paraguai", completed: false, color: "green", row: 13 },
+            { id: "g39", month: "JULHO", text: "Empréstimo para \nsair do Brasil \n[R$10.000]", completed: false, color: "green", row: 14 },
+            { id: "g40", month: "JULHO", text: "Finalmente sair da casa da minha mãe", completed: false, color: "default", row: 15 },
+            { id: "g41", month: "JULHO", text: "Viver longe dos parentes", completed: false, color: "default", row: 16 },
+            { id: "g45", month: "JULHO", text: "Formação em design de animação", completed: false, color: "red", row: 17 },
+            { id: "g46", month: "JULHO", text: "2 pós-graduações [iniciar ao mesmo tempo]", completed: false, color: "red", row: 18 },
+            { id: "g47", month: "DEZEMBRO", text: "Calistenia [completado \n13000 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g48", month: "DEZEMBRO", text: "Boca calada [não ter contado meus objetivos em 2027]", completed: false, color: "default", row: 3 },
+            { id: "g50", month: "JANEIRO 2028", text: "1 ano sem masturbação", completed: false, color: "purple", row: 3 },
+            { id: "g51", month: "JANEIRO 2028", text: "Corpo definido [musculoso]", completed: false, color: "purple", row: 4 },
+            { id: "g52", month: "JANEIRO 2028", text: "Aproximar-me mais de Jesus Cristo", completed: false, color: "blue", row: 5 },
+            { id: "g55", month: "JANEIRO 2028", text: "Obedecendo a Deus em tudo", completed: false, color: "blue", row: 6 },
+            { id: "g54", month: "JANEIRO 2028", text: "Vivendo os planos de Deus (abrir mão dos meus projetos)", completed: false, color: "blue", row: 7 },
+            { id: "g57", month: "JANEIRO 2028", text: "Cruzeiros [tentar me alistar]", completed: false, color: "green", row: 8 },
+            { id: "g58", month: "JANEIRO 2028", text: "Salário acima de R$ 3.000", completed: false, color: "green", row: 9 },
+            { id: "g59", month: "JANEIRO 2028", text: "Própria empresa [abrir]", completed: false, color: "green", row: 10 },
+            { id: "g63", month: "JANEIRO 2028", text: "CNH B", completed: false, color: "green", row: 11 },
+            { id: "g60", month: "JANEIRO 2028", text: "Poliglota [5 idiomas]", completed: false, color: "red", row: 12 },
+            { id: "g61", month: "JANEIRO 2028", text: "Formação em Cibersegurança", completed: false, color: "red", row: 13 },
+            { id: "g62", month: "JANEIRO 2028", text: "Formação em perícia criminal", completed: false, color: "red", row: 14 },
+            { id: "g64", month: "JANEIRO 2028", text: "Manutenção em scooters elétricas\n[profissional]", completed: false, color: "red", row: 15 },
+            { id: "g1798699307929", month: "ABRIL", text: "Calistenia \n[4400 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699330423", month: "MAIO", text: "Calistenia \n[5500 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699439567", month: "SETEMBRO", text: "Calistenia \n[9900 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699486704", month: "OUTUBRO", text: "Calistenia \n[11000 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699513692", month: "NOVEMBRO", text: "Calistenia \n[12100 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798699421841", month: "AGOSTO", text: "Calistenia \n[8800 exercícios]", completed: false, color: "purple", row: 7 },
+            { id: "g1798704046255", month: "MARÇO", text: "R$ 25.000", completed: false, color: "green", row: 4 },
+            { id: "g1798704062007", month: "MARÇO", text: "Dentes brancos", completed: false, color: "purple", row: 17 },
+            { id: "g1798704165836", month: "MARÇO", text: "Gravar 1° vídeo no canal\n[\"Indo embora da casa da minha mãe com 27 anos\"]", completed: false, color: "default", row: 18 }
         ];
 
         let goals = [];
         let selectedColor = 'default';
-        let draggedGoalId = null;
 
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -368,9 +390,10 @@
         }
 
         function normalizeGoalMonths(goal) {
-            if (MONTH_MAP[goal.month]) goal.month = MONTH_MAP[goal.month];
-            if (goal.endMonth && MONTH_MAP[goal.endMonth]) goal.endMonth = MONTH_MAP[goal.endMonth];
-            return goal;
+            const g = { ...goal };
+            if (g.month && MONTH_MAP[g.month]) g.month = MONTH_MAP[g.month];
+            if (g.endMonth && MONTH_MAP[g.endMonth]) g.endMonth = MONTH_MAP[g.endMonth];
+            return g;
         }
 
         function loadGoals() {
@@ -380,77 +403,14 @@
                     goals = JSON.parse(saved)
                         .filter(g => g.id !== 'g23' && g.text !== 'Vendas online (notebooks, etc.)')
                         .map(normalizeGoalMonths);
-                    ensureGoalRows();
                     saveGoals();
                 } else {
                     goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
-                    ensureGoalRows();
                     saveGoals();
                 }
             } catch (e) {
                 goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
-                ensureGoalRows();
             }
-        }
-
-        // Garante que todo objetivo tenha uma linha (row) fixa sem sobrepor outro
-        function ensureGoalRows() {
-            const occupied = new Set();
-            const nextFreeRow = new Array(MONTHS.length).fill(3); // Linha 1 = "2027", Linha 2 = Meses
-
-            // Primeiro registra quem já tem row salva
-            goals.forEach(goal => {
-                const startCol = MONTHS.indexOf(goal.month);
-                if (startCol === -1) return;
-                const endCol = isMultiMonth(goal) ? MONTHS.indexOf(goal.endMonth) : startCol;
-
-                if (typeof goal.row === 'number' && goal.row >= 3) {
-                    for (let c = startCol; c <= endCol; c++) {
-                        occupied.add(`${c}-${goal.row}`);
-                        if (nextFreeRow[c] <= goal.row) nextFreeRow[c] = goal.row + 1;
-                    }
-                }
-            });
-
-            // Para quem ainda não tem row (ou dados antigos), calcula a primeira linha livre
-            goals.forEach(goal => {
-                if (typeof goal.row === 'number' && goal.row >= 3) return;
-                const startCol = MONTHS.indexOf(goal.month);
-                if (startCol === -1) return;
-                const endCol = isMultiMonth(goal) ? MONTHS.indexOf(goal.endMonth) : startCol;
-
-                let row = 3;
-                while (true) {
-                    let free = true;
-                    for (let c = startCol; c <= endCol; c++) {
-                        if (occupied.has(`${c}-${row}`)) {
-                            free = false;
-                            break;
-                        }
-                    }
-                    if (free) break;
-                    row++;
-                }
-
-                goal.row = row;
-                for (let c = startCol; c <= endCol; c++) {
-                    occupied.add(`${c}-${row}`);
-                    if (nextFreeRow[c] <= row) nextFreeRow[c] = row + 1;
-                }
-            });
-        }
-
-        function isAreaFree(startCol, endCol, row, ignoreGoalId = null) {
-            for (const g of goals) {
-                if (g.id === ignoreGoalId) continue;
-                if (g.row !== row) continue;
-                const gStart = MONTHS.indexOf(g.month);
-                if (gStart === -1) continue;
-                const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
-                const overlaps = !(endCol < gStart || startCol > gEnd);
-                if (overlaps) return false;
-            }
-            return true;
         }
 
         function saveGoals() {
@@ -526,13 +486,89 @@
             modal.classList.remove('flex');
         }
 
+        // Garante que todo objetivo tenha uma linha (row) fixa sem sobrepor outro
+        function ensureGoalRows() {
+            const occupied = new Set();
+            const nextFreeRow = new Array(MONTHS.length).fill(3); // Linha 1 = "2027", Linha 2 = Meses
+
+            // Primeiro registra quem já tem row salva
+            goals.forEach(goal => {
+                const startCol = MONTHS.indexOf(goal.month);
+                if (startCol === -1) return;
+                const endCol = isMultiMonth(goal) ? MONTHS.indexOf(goal.endMonth) : startCol;
+
+                if (typeof goal.row === 'number' && goal.row >= 3) {
+                    for (let c = startCol; c <= endCol; c++) {
+                        occupied.add(`${c}-${goal.row}`);
+                        if (nextFreeRow[c] <= goal.row) nextFreeRow[c] = goal.row + 1;
+                    }
+                }
+            });
+
+            // Para quem ainda não tem row (ou dados antigos), calcula a primeira linha livre
+            goals.forEach(goal => {
+                if (typeof goal.row === 'number' && goal.row >= 3) return;
+                const startCol = MONTHS.indexOf(goal.month);
+                if (startCol === -1) return;
+                const endCol = isMultiMonth(goal) ? MONTHS.indexOf(goal.endMonth) : startCol;
+
+                let row = 3;
+                while (true) {
+                    let free = true;
+                    for (let c = startCol; c <= endCol; c++) {
+                        if (occupied.has(`${c}-${row}`)) {
+                            free = false;
+                            break;
+                        }
+                    }
+                    if (free) break;
+                    row++;
+                }
+
+                goal.row = row;
+                for (let c = startCol; c <= endCol; c++) {
+                    occupied.add(`${c}-${row}`);
+                    if (nextFreeRow[c] <= row) nextFreeRow[c] = row + 1;
+                }
+            });
+        }
+
+        function isAreaFree(startCol, endCol, row, ignoreGoalId = null) {
+            for (const g of goals) {
+                if (g.id === ignoreGoalId) continue;
+                if (g.row !== row) continue;
+                const gStart = MONTHS.indexOf(g.month);
+                if (gStart === -1) continue;
+                const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
+                // Verifica se há sobreposição de colunas na mesma linha
+                if (!(endCol < gStart || startCol > gEnd)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function findNearestFreeRow(startCol, endCol, preferredRow, ignoreGoalId) {
+            if (isAreaFree(startCol, endCol, preferredRow, ignoreGoalId)) {
+                return preferredRow;
+            }
+            for (let offset = 1; offset <= 30; offset++) {
+                if (isAreaFree(startCol, endCol, preferredRow + offset, ignoreGoalId)) {
+                    return preferredRow + offset;
+                }
+                if (preferredRow - offset >= 3 && isAreaFree(startCol, endCol, preferredRow - offset, ignoreGoalId)) {
+                    return preferredRow - offset;
+                }
+            }
+            return preferredRow;
+        }
+
         function createGoalElement(goal) {
             const el = document.createElement('div');
             const colorClass = `color-${goal.color || 'default'}`;
             const completedClass = goal.completed ? 'goal-completed' : '';
             el.className = `goal-card ${colorClass} ${completedClass}`;
             el.dataset.id = goal.id;
-            el.draggable = true;
 
             if (goal.completed) {
                 el.innerHTML = '';
@@ -554,70 +590,169 @@
                 el.textContent = goal.text;
             }
 
-            // Clique para editar
-            el.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openModal(goal);
-            });
-
-            // Drag & Drop
-            el.addEventListener('dragstart', (e) => {
-                draggedGoalId = goal.id;
-                el.classList.add('dragging');
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', goal.id);
-            });
-
-            el.addEventListener('dragend', () => {
-                draggedGoalId = null;
-                document.querySelectorAll('.goal-card').forEach(c => {
-                    c.classList.remove('dragging', 'drag-over');
-                });
-                document.querySelectorAll('.grid-drop-cell').forEach(cell => {
-                    cell.classList.remove('drag-over-cell');
-                });
-            });
-
-            el.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                if (draggedGoalId && draggedGoalId !== goal.id) {
-                    el.classList.add('drag-over');
-                }
-            });
-
-            el.addEventListener('dragleave', () => {
-                el.classList.remove('drag-over');
-            });
-
-            el.addEventListener('drop', (e) => {
+            // Novo sistema de arrastar com Pointer Events (funciona em qualquer direção sem travar)
+            el.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
                 e.preventDefault();
                 e.stopPropagation();
-                el.classList.remove('drag-over');
-                if (!draggedGoalId || draggedGoalId === goal.id) return;
 
-                const moved = goals.find(g => g.id === draggedGoalId);
-                const target = goals.find(g => g.id === goal.id);
-                if (!moved || !target) return;
+                const rect = el.getBoundingClientRect();
+                const startX = e.clientX;
+                const startY = e.clientY;
+                let movedEnough = false;
+                let ghostEl = null;
+                let indicatorEl = null;
+                let targetCol = MONTHS.indexOf(goal.month);
+                let targetRow = goal.row;
 
-                // Troca de posição (linha e coluna se ambos forem de 1 mês)
-                const oldRow = moved.row;
-                const oldMonth = moved.month;
-                const targetRow = target.row;
-                const targetMonth = target.month;
+                const onPointerMove = (moveEv) => {
+                    const dx = moveEv.clientX - startX;
+                    const dy = moveEv.clientY - startY;
 
-                if (!isMultiMonth(moved) && !isMultiMonth(target)) {
-                    moved.month = targetMonth;
-                    moved.row = targetRow;
-                    target.month = oldMonth;
-                    target.row = oldRow;
-                } else {
-                    // Se envolver objetivo de vários meses, troca apenas as linhas
-                    moved.row = targetRow;
-                    target.row = oldRow;
-                }
+                    if (!movedEnough && Math.hypot(dx, dy) < 6) return;
 
-                saveGoals();
-                renderTimeline();
+                    if (!movedEnough) {
+                        movedEnough = true;
+                        el.classList.add('dragging');
+                        ghostEl = el.cloneNode(true);
+                        ghostEl.classList.remove('dragging');
+                        ghostEl.classList.add('drag-preview');
+                        ghostEl.style.width = `${rect.width}px`;
+                        ghostEl.style.height = `${rect.height}px`;
+                        document.body.appendChild(ghostEl);
+
+                        indicatorEl = document.createElement('div');
+                        indicatorEl.className = 'drop-indicator';
+                        document.getElementById('timelineGrid').appendChild(indicatorEl);
+                    }
+
+                    // Move o fantasma visual junto com o mouse
+                    ghostEl.style.left = `${moveEv.clientX - rect.width / 2}px`;
+                    ghostEl.style.top = `${moveEv.clientY - rect.height / 2}px`;
+
+                    const grid = document.getElementById('timelineGrid');
+                    const gridRect = grid.getBoundingClientRect();
+                    const colWidth = 175 + 12; // largura da coluna + column-gap
+                    const hoveredCol = Math.max(0, Math.min(MONTHS.length - 1, Math.floor((moveEv.clientX - gridRect.left) / colWidth)));
+
+                    // Calcula a linha mais próxima usando APENAS as células fixas e os outros cartões (ignorando o indicador e o cartão arrastado)
+                    let closestRow = goal.row;
+                    let minDist = Infinity;
+                    const rowTops = new Map();
+
+                    grid.querySelectorAll('.grid-drop-cell[data-row], .goal-card[data-row]').forEach(cEl => {
+                        if (cEl === el) return;
+                        const rNum = parseInt(cEl.dataset.row, 10);
+                        if (isNaN(rNum)) return;
+                        const cRect = cEl.getBoundingClientRect();
+                        if (!rowTops.has(rNum)) {
+                            rowTops.set(rNum, { top: cRect.top, bottom: cRect.bottom });
+                        } else {
+                            const entry = rowTops.get(rNum);
+                            entry.top = Math.min(entry.top, cRect.top);
+                            entry.bottom = Math.max(entry.bottom, cRect.bottom);
+                        }
+                    });
+
+                    rowTops.forEach((bounds, rNum) => {
+                        const centerY = (bounds.top + bounds.bottom) / 2;
+                        const dist = Math.abs(moveEv.clientY - centerY);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestRow = rNum;
+                        }
+                    });
+
+                    if (isMultiMonth(goal)) {
+                        const span = MONTHS.indexOf(goal.endMonth) - MONTHS.indexOf(goal.month);
+                        targetCol = Math.max(0, Math.min(MONTHS.length - 1 - span, hoveredCol));
+                        const endCol = targetCol + span;
+                        targetRow = closestRow;
+
+                        indicatorEl.style.gridColumn = `${targetCol + 1} / ${endCol + 2}`;
+                        indicatorEl.style.gridRow = `${targetRow}`;
+                        indicatorEl.classList.remove('invalid');
+                    } else {
+                        targetCol = hoveredCol;
+                        targetRow = closestRow;
+
+                        indicatorEl.style.gridColumn = `${targetCol + 1} / ${targetCol + 2}`;
+                        indicatorEl.style.gridRow = `${targetRow}`;
+                        indicatorEl.classList.remove('invalid');
+                    }
+                };
+
+                const onPointerUp = () => {
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerUp);
+
+                    el.classList.remove('dragging');
+                    if (ghostEl) ghostEl.remove();
+                    if (indicatorEl) indicatorEl.remove();
+
+                    if (!movedEnough) {
+                        // Foi apenas um clique normal -> abre o modal de edição
+                        openModal(goal);
+                        return;
+                    }
+
+                    const oldRow = goal.row;
+                    const oldMonth = goal.month;
+                    const oldEndMonth = goal.endMonth;
+
+                    if (isMultiMonth(goal)) {
+                        const span = MONTHS.indexOf(goal.endMonth) - MONTHS.indexOf(goal.month);
+                        const newStartCol = targetCol;
+                        const newEndCol = targetCol + span;
+
+                        // Encontra objetivos que estão na linha de destino e cruzam essas colunas
+                        const occupying = goals.filter(g => {
+                            if (g.id === goal.id) return false;
+                            if (g.row !== targetRow) return false;
+                            const gStart = MONTHS.indexOf(g.month);
+                            const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
+                            return !(newEndCol < gStart || newStartCol > gEnd);
+                        });
+
+                        // Move quem estava lá para a linha antiga
+                        occupying.forEach(g => {
+                            g.row = oldRow;
+                        });
+
+                        goal.month = MONTHS[newStartCol];
+                        goal.endMonth = MONTHS[newEndCol];
+                        goal.row = targetRow;
+                    } else {
+                        // Verifica se há um objetivo na célula de destino (mês + linha)
+                        const occupying = goals.find(g => {
+                            if (g.id === goal.id) return false;
+                            if (g.row !== targetRow) return false;
+                            const gStart = MONTHS.indexOf(g.month);
+                            const gEnd = isMultiMonth(g) ? MONTHS.indexOf(g.endMonth) : gStart;
+                            return targetCol >= gStart && targetCol <= gEnd;
+                        });
+
+                        if (occupying) {
+                            if (!isMultiMonth(occupying)) {
+                                // Troca direta entre dois objetivos de 1 mês
+                                occupying.month = oldMonth;
+                                occupying.row = oldRow;
+                            } else {
+                                // Se o objetivo de destino for de vários meses, troca apenas a linha
+                                occupying.row = oldRow;
+                            }
+                        }
+
+                        goal.month = MONTHS[targetCol];
+                        goal.row = targetRow;
+                    }
+
+                    saveGoals();
+                    renderTimeline();
+                };
+
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
             });
 
             return el;
@@ -693,47 +828,9 @@
 
                     const cell = document.createElement('div');
                     cell.className = 'grid-drop-cell';
+                    cell.dataset.row = `${r}`;
                     cell.style.gridColumn = `${c + 1} / ${c + 2}`;
                     cell.style.gridRow = `${r}`;
-
-                    cell.addEventListener('dragover', (e) => {
-                        e.preventDefault();
-                        if (draggedGoalId) cell.classList.add('drag-over-cell');
-                    });
-
-                    cell.addEventListener('dragleave', () => {
-                        cell.classList.remove('drag-over-cell');
-                    });
-
-                    cell.addEventListener('drop', (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        cell.classList.remove('drag-over-cell');
-                        if (!draggedGoalId) return;
-
-                        const moved = goals.find(g => g.id === draggedGoalId);
-                        if (!moved) return;
-
-                        if (isMultiMonth(moved)) {
-                            // Para objetivos de vários meses, mantém o período e muda a linha
-                            const startCol = MONTHS.indexOf(moved.month);
-                            const endCol = MONTHS.indexOf(moved.endMonth);
-                            if (isAreaFree(startCol, endCol, r, moved.id)) {
-                                moved.row = r;
-                                saveGoals();
-                                renderTimeline();
-                            } else {
-                                showToast('Há outro objetivo nessa linha!');
-                            }
-                        } else {
-                            // Para objetivos de 1 mês, move livremente para a coluna e linha exata!
-                            moved.month = MONTHS[c];
-                            moved.row = r;
-                            saveGoals();
-                            renderTimeline();
-                        }
-                    });
-
                     grid.appendChild(cell);
                 }
             }
@@ -745,6 +842,7 @@
                 const endCol = isMultiMonth(goal) ? MONTHS.indexOf(goal.endMonth) : startCol;
 
                 const el = createGoalElement(goal);
+                el.dataset.row = `${goal.row}`;
                 el.style.gridColumn = `${startCol + 1} / ${endCol + 2}`;
                 el.style.gridRow = `${goal.row}`;
                 grid.appendChild(el);
