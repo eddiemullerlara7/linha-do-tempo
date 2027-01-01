@@ -382,8 +382,13 @@
                 <input type="hidden" id="goalId">
 
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Descrição do Objetivo</label>
-                    <textarea id="goalText" rows="3" required class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-white/50 resize-y" placeholder="Ex: LER 20 PÁGINAS"></textarea>
+                    <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Título do Objetivo</label>
+                    <textarea id="goalText" rows="2" required class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-white/50 resize-y" placeholder="Ex: LER 20 PÁGINAS"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Descrição / Anotações Importantes (Opcional)</label>
+                    <textarea id="goalDescription" rows="3" class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-white/50 resize-y" placeholder="Escreva aqui detalhes, links, versículos, regras ou observações importantes para este objetivo..."></textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -446,7 +451,7 @@
     <div id="toast" class="fixed bottom-5 right-5 bg-white text-black px-4 py-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
     <script>
-        const STORAGE_KEY = 'daily_timeline_goals_2027_v2';
+        const STORAGE_KEY = 'daily_timeline_goals_2027_v3';
         const COL_WIDTH = 118;
         const COL_GAP = 4;
 
@@ -497,12 +502,23 @@
                 idx++;
             }
         })();
-        // Objetivos padrão do arquivo linha_do_tempo_diaria_2027.json
+        // Objetivos padrão do arquivo linha_do_tempo_diaria_2027_2.json
         const DEFAULT_GOALS = [
-            { id: 'd1', date: '2027-01-01', text: '2~3 ORAÇÕES', color: 'blue', completed: false },
+            { id: 'd1', date: '2027-01-01', text: '2~3 ORAÇÕES', color: 'blue', completed: true },
             { id: 'd2', date: '2027-01-01', text: '50 EXERCÍCIOS', color: 'purple', completed: false },
-            { id: 'd3', date: '2027-01-01', text: '5H [ESTUDANDO]', color: 'red', completed: false },
-            { id: 'd1798774216111', date: '2027-01-01', text: '1 CAPÍTULO', color: 'blue', completed: false }
+            { id: 'd3', date: '2027-01-01', text: '3~5H [ESTUDANDO]', color: 'red', completed: false },
+            { id: 'd1798774216111', date: '2027-01-01', text: '1 CAPÍTULO', color: 'blue', completed: true },
+            { id: 'd1798775471769', date: '2027-01-01', text: 'NÃO CONSUMIR CAFÉ', color: 'default', completed: true },
+            { id: 'd1798775519395', date: '2027-01-01', text: 'NÃO USAR CELULAR', color: 'default', completed: false },
+            { id: 'd1798775591060', date: '2027-01-01', text: 'PREGAR O EVANGELHO ON-LINE', color: 'blue', completed: false },
+            { id: 'd1798775727587', date: '2027-01-01', text: 'FAZER R$70', color: 'green', completed: true },
+            { id: 'd1798776404887', date: '2027-01-01', text: 'NOVA PERSONALIDADE\n[NÃO SORRIR]', color: 'default', completed: false },
+            { id: 'd1798776423297', date: '2027-01-01', text: 'CRIAR CAMADA DE BLOQUEIO\n[CONTRA MASTURBAÇÃO]', color: 'default', completed: false },
+            { id: 'd1798777021649', date: '2027-01-01', text: 'CONSURMIR ACIMA\nDE 2500KCAL', color: 'purple', completed: false },
+            { id: 'd1798779701261', date: '2027-01-01', text: 'ME PREPARAR PARA MINHA ESPOSA', color: 'blue', completed: false },
+            { id: 'd1798779725442', date: '2027-01-01', text: 'PROFETIZAÇÃO', color: 'blue', completed: true },
+            { id: 'd1798779915441', date: '2027-01-01', text: 'CONSAGRAÇÃO', color: 'blue', completed: true },
+            { id: 'd1798781000421', date: '2027-01-01', text: 'ANÁLISE DE DECISÕES\nQUE TOMO DIANTE DE DEUS', color: 'blue', completed: false }
         ];
 
         let goals = [];
@@ -710,6 +726,7 @@
                 title.textContent = 'Editar Objetivo Diário';
                 document.getElementById('goalId').value = goal.id;
                 document.getElementById('goalText').value = goal.text;
+                document.getElementById('goalDescription').value = goal.description || '';
                 document.getElementById('goalDate').value = goal.date;
                 document.getElementById('goalEndDate').value = goal.endDate || '';
                 document.getElementById('goalCompleted').checked = Boolean(goal.completed);
@@ -719,6 +736,7 @@
                 title.textContent = 'Novo Objetivo Diário';
                 document.getElementById('goalId').value = '';
                 document.getElementById('goalText').value = '';
+                document.getElementById('goalDescription').value = '';
                 document.getElementById('goalDate').value = defaultDate || getTodayIsoIn2027();
                 document.getElementById('goalEndDate').value = '';
                 document.getElementById('goalCompleted').checked = false;
@@ -873,7 +891,11 @@
                     el.style.gridColumn = `${startCol + 1} / ${endCol + 2}`;
                     el.style.gridRow = `${row}`;
                     if (locked) {
-                        el.title = 'Objetivo de dia passado (bloqueado para alterações)';
+                        el.title = goal.description
+                            ? `🔒 Bloqueado • Anotação: ${goal.description}`
+                            : 'Objetivo de dia passado (bloqueado para alterações)';
+                    } else if (goal.description) {
+                        el.title = `📝 ${goal.description}`;
                     }
 
                     if (goal.completed) {
@@ -886,6 +908,13 @@
                         el.appendChild(label);
                     } else {
                         el.textContent = goal.text;
+                    }
+
+                    if (goal.description) {
+                        const noteIcon = document.createElement('span');
+                        noteIcon.className = 'text-[9px] opacity-80 ml-0.5 flex-shrink-0';
+                        noteIcon.textContent = '📝';
+                        el.appendChild(noteIcon);
                     }
 
                     el.addEventListener('click', (e) => {
@@ -923,6 +952,7 @@
             e.preventDefault();
             const id = document.getElementById('goalId').value;
             const text = document.getElementById('goalText').value.trim().toUpperCase();
+            const description = document.getElementById('goalDescription').value.trim();
             const date = document.getElementById('goalDate').value;
             let endDate = document.getElementById('goalEndDate').value;
             const completed = document.getElementById('goalCompleted').checked;
@@ -947,6 +977,8 @@
                     existing.date = date;
                     existing.completed = completed;
                     existing.color = selectedColor;
+                    if (description) existing.description = description;
+                    else delete existing.description;
                     if (endDate) existing.endDate = endDate;
                     else delete existing.endDate;
                 }
@@ -959,6 +991,7 @@
                     completed,
                     color: selectedColor
                 };
+                if (description) newGoal.description = description;
                 if (endDate) newGoal.endDate = endDate;
                 goals.push(newGoal);
                 showToast('Objetivo adicionado!');
