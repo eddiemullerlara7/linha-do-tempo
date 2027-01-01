@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linha do Tempo Diária 2027 — 365 Dias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        /* Container com rolagem suave */
+        .timeline-scroll {
+            overflow: auto;
+            height: calc(100vh - 108px);
+            background-color: #050505;
+        }
+        /* Grade principal fixa de 365 colunas */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(365, 118px);
+            grid-auto-rows: minmax(28px, auto);
+            column-gap: 4px;
+            row-gap: 4px;
+            width: max-content;
+            position: relative;
+        }
+        /* Linhas pontilhadas verticais discretas */
+        .daily-bg-lines {
+            position: absolute;
+            top: 66px;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: grid;
+            grid-template-columns: repeat(365, 118px);
+            column-gap: 4px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .daily-bg-line-col {
+            position: relative;
+            height: 100%;
+        }
+        .daily-bg-line-col::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: -2px;
+            border-right: 1px dashed rgba(255, 255, 255, 0.08);
+        }
+        .daily-bg-line-col.month-end::after {
+            border-right: 1.5px solid rgba(255, 255, 255, 0.22);
+        }
+        /* Cabeçalhos dos meses e dias */
+        .month-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 13px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            border-radius: 6px;
+            padding: 5px 0;
+            z-index: 10;
+        }
+        .day-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(24, 24, 27, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 11px;
+            border-radius: 6px;
+            padding: 4px 2px;
+            z-index: 10;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .day-badge:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+        .day-badge.is-weekend {
+            background: rgba(18, 18, 22, 0.9);
+            border-color: rgba(255, 255, 255, 0.06);
+            color: #d4d4d8;
+        }
+        .day-badge.is-today {
+            background: rgba(250, 204, 21, 0.18);
+            border: 1.5px solid #facc15;
+            color: #fef08a;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+        }
+        /* Cabeçalho de camada (Área) */
+        .area-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            z-index: 5;
+            margin-top: 8px;
+            margin-bottom: 2px;
+            position: sticky;
+            left: 12px;
+            width: max-content;
+        }
+        .area-banner-blue {
+            background: linear-gradient(90deg, rgba(37, 99, 235, 0.32) 0%, rgba(16, 42, 78, 0.18) 100%);
+            border-left: 4px solid #3b82f6;
+            color: #bfdbfe;
+        }
+        .area-banner-red {
+            background: linear-gradient(90deg, rgba(220, 38, 38, 0.32) 0%, rgba(69, 18, 23, 0.18) 100%);
+            border-left: 4px solid #ef4444;
+            color: #fecaca;
+        }
+        .area-banner-green {
+            background: linear-gradient(90deg, rgba(22, 163, 74, 0.32) 0%, rgba(14, 56, 36, 0.18) 100%);
+            border-left: 4px solid #22c55e;
+            color: #bbf7d0;
+        }
+        .area-banner-purple {
+            background: linear-gradient(90deg, rgba(147, 51, 234, 0.32) 0%, rgba(46, 21, 71, 0.18) 100%);
+            border-left: 4px solid #a855f7;
+            color: #e9d5ff;
+        }
+        .area-banner-default {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(30, 32, 36, 0.18) 100%);
+            border-left: 4px solid #d4d4d8;
+            color: #f4f4f5;
+        }
+        /* Cartões de objetivo */
+        .goal-card {
+            position: relative;
+            z-index: 2;
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.2;
+            white-space: pre-line;
+            word-break: break-word;
+            text-align: center;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            user-select: none;
+        }
+        .goal-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+        }
+        /* Cores por área */
+        .color-default {
+            background-color: #1e2024;
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #e5e7eb;
+        }
+        .color-green {
+            background-color: #0e3824;
+            border-color: #16a34a;
+            color: #bbf7d0;
+        }
+        .color-purple {
+            background-color: #2e1547;
+            border-color: #9333ea;
+            color: #e9d5ff;
+        }
+        .color-red {
+            background-color: #451217;
+            border-color: #dc2626;
+            color: #fecaca;
+        }
+        .color-blue {
+            background-color: #102a4e;
+            border-color: #2563eb;
+            color: #bfdbfe;
+        }
+        /* Destaque dourado metálico para objetivos concluídos */
+        .goal-completed {
+            background: linear-gradient(135deg, #fde047 0%, #f59e0b 45%, #b45309 100%) !important;
+            border: 2px solid #fef08a !important;
+            color: #1c1917 !important;
+            font-weight: 900 !important;
+            box-shadow: 0 0 16px rgba(250, 204, 21, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.75) !important;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        .goal-check-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            background-color: #1c1917;
+            color: #fde047;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        /* Célula vazia clicável para adicionar objetivo naquele dia/área */
+        .add-cell {
+            position: relative;
+            z-index: 1;
+            border-radius: 5px;
+            min-height: 26px;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+        .add-cell:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+        /* Barra de rolagem estilizada */
+        ::-webkit-scrollbar {
+            height: 10px;
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <!-- Barra Superior -->
+    <header class="bg-[#0d0d0d] border-b border-white/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]"></div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-widest uppercase">Linha do Tempo Diária 2027 <span class="text-xs text-zinc-400 font-semibold">(365 dias)</span></h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="btnGoToday" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-xs uppercase tracking-wider hover:bg-amber-500/30 transition cursor-pointer">
+                Hoje
+            </button>
+            <button id="btnAddGoal" class="px-3 py-1.5 rounded-lg bg-white text-black font-bold text-xs uppercase tracking-wider hover:bg-gray-200 transition cursor-pointer">
+                + Novo Objetivo
+            </button>
+            <button id="btnExportJSON" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider hover:bg-emerald-600 transition cursor-pointer">
+                Exportar JSON
+            </button>
+            <label class="px-3 py-1.5 rounded-lg bg-zinc-800 border border-white/15 text-white font-bold text-xs uppercase tracking-wider hover:bg-zinc-700 transition cursor-pointer">
+                Importar JSON
+                <input type="file" id="inputImportJSON" accept=".json" class="hidden">
+            </label>
+            <button id="btnClearAll" class="px-3 py-1.5 rounded-lg bg-red-900/60 border border-red-500/40 text-red-200 font-bold text-xs uppercase tracking-wider hover:bg-red-800/70 transition cursor-pointer">
+                Limpar Tudo
+            </button>
+        </div>
+    </header>
+
+    <!-- Navegação Rápida por Mês -->
+    <nav id="monthNav" class="bg-[#09090b] border-b border-white/10 px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto z-30">
+        <!-- Botões gerados via JS -->
+    </nav>
+
+    <!-- Área da Linha do Tempo (365 dias) -->
+    <main id="timelineScroll" class="timeline-scroll flex-1 p-4">
+        <div class="relative inline-block">
+            <div id="dailyBgLines" class="daily-bg-lines"></div>
+            <div id="dailyGrid" class="daily-grid"></div>
+        </div>
+    </main>
+
+    <!-- Modal de Criação / Edição -->
+    <div id="goalModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-[#121214] border border-white/15 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="modalTitle" class="text-base font-extrabold uppercase tracking-wider text-white">Novo Objetivo Diário</h2>
+                <button id="btnCloseModal" class="text-gray-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+            </div>
+
+            <form id="goalForm" class="space-y-4">
+                <input type="hidden" id="goalId">
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Descrição do Objetivo</label>
+                    <textarea id="goalText" rows="3" required class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-white/50 resize-y" placeholder="Ex: LER 20 PÁGINAS"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Dia Inicial</label>
+                        <input type="date" id="goalDate" min="2027-01-01" max="2027-12-31" required class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-white/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Dia Final (Opcional)</label>
+                        <input type="date" id="goalEndDate" min="2027-01-01" max="2027-12-31" class="w-full rounded-lg bg-[#09090b] border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-white/50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-400 mb-2">Área</label>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-color="blue" class="color-btn flex-1 py-2 rounded-lg text-[10px] font-bold uppercase bg-[#102a4e] border border-[#2563eb] text-blue-200 cursor-pointer">Espiritual</button>
+                        <button type="button" data-color="red" class="color-btn flex-1 py-2 rounded-lg text-[10px] font-bold uppercase bg-[#451217] border border-[#dc2626] text-red-200 cursor-pointer">Acadêmico</button>
+                        <button type="button" data-color="green" class="color-btn flex-1 py-2 rounded-lg text-[10px] font-bold uppercase bg-[#0e3824] border border-[#16a34a] text-green-200 cursor-pointer">Financeira</button>
+                        <button type="button" data-color="purple" class="color-btn flex-1 py-2 rounded-lg text-[10px] font-bold uppercase bg-[#2e1547] border border-[#9333ea] text-purple-200 cursor-pointer">Físico</button>
+                        <button type="button" data-color="default" class="color-btn flex-1 py-2 rounded-lg text-[10px] font-bold uppercase bg-[#1e2024] border border-white/30 text-gray-200 cursor-pointer">Pessoal</button>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-3 p-3 rounded-lg bg-[#09090b] border border-white/10 cursor-pointer">
+                    <input type="checkbox" id="goalCompleted" class="w-4 h-4 accent-amber-500 cursor-pointer">
+                    <span class="text-xs font-bold uppercase text-amber-300">Objetivo Concluído (Destaque Dourado)</span>
+                </label>
+
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" id="btnDeleteGoal" class="px-4 py-2 rounded-lg bg-red-900/60 border border-red-500/40 text-red-200 text-xs font-bold uppercase hover:bg-red-800/80 transition cursor-pointer hidden">
+                        Excluir
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-lg bg-zinc-800 text-gray-200 text-xs font-bold uppercase hover:bg-zinc-700 transition cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-white text-black text-xs font-bold uppercase hover:bg-gray-200 transition cursor-pointer">
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Limpar Tudo (sem alert/confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-[#121214] border border-white/15 rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-white mb-2">Limpar todos os objetivos?</h3>
+            <p class="text-xs text-zinc-400 mb-5">Essa ação removerá todos os objetivos diários salvos neste navegador.</p>
+            <div class="flex items-center justify-center gap-2">
+                <button id="btnCancelClear" class="px-4 py-2 rounded-lg bg-zinc-800 text-gray-200 text-xs font-bold uppercase hover:bg-zinc-700 transition cursor-pointer">Cancelar</button>
+                <button id="btnConfirmClear" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold uppercase hover:bg-red-500 transition cursor-pointer">Sim, limpar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Notificação -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-white text-black px-4 py-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <script>
+        const STORAGE_KEY = 'daily_timeline_goals_2027_v1';
+        const COL_WIDTH = 118;
+        const COL_GAP = 4;
+
+        const MONTH_NAMES = [
+            'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+            'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+        ];
+        const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+        const AREAS = [
+            { key: 'blue', label: 'Espiritual', bannerClass: 'area-banner-blue' },
+            { key: 'red', label: 'Acadêmico', bannerClass: 'area-banner-red' },
+            { key: 'green', label: 'Financeira', bannerClass: 'area-banner-green' },
+            { key: 'purple', label: 'Físico', bannerClass: 'area-banner-purple' },
+            { key: 'default', label: 'Pessoal', bannerClass: 'area-banner-default' }
+        ];
+
+        // Gera os 365 dias de 2027 (2027 não é bissexto)
+        const DAYS = [];
+        const DAY_INDEX_BY_ISO = {};
+        const MONTH_RANGES = MONTH_NAMES.map((name, idx) => ({ name, idx, start: -1, end: -1 }));
+
+        (function buildDays() {
+            const d = new Date(2027, 0, 1);
+            let idx = 0;
+            while (d.getFullYear() === 2027) {
+                const y = d.getFullYear();
+                const m = d.getMonth();
+                const day = d.getDate();
+                const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dow = d.getDay();
+                const info = {
+                    idx,
+                    iso,
+                    day,
+                    month: m,
+                    monthName: MONTH_NAMES[m],
+                    weekday: WEEKDAYS[dow],
+                    isWeekend: dow === 0 || dow === 6,
+                    label: `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`
+                };
+                DAYS.push(info);
+                DAY_INDEX_BY_ISO[iso] = idx;
+
+                if (MONTH_RANGES[m].start === -1) MONTH_RANGES[m].start = idx;
+                MONTH_RANGES[m].end = idx;
+
+                d.setDate(d.getDate() + 1);
+                idx++;
+            }
+        })();
+
+        // Exemplos iniciais para o dia 01/01/2027
+        const DEFAULT_GOALS = [
+            { id: 'd1', date: '2027-01-01', text: 'ORAÇÃO E LEITURA BÍBLICA', color: 'blue', completed: false },
+            { id: 'd2', date: '2027-01-01', text: 'TREINO DE CALISTENIA', color: 'purple', completed: false },
+            { id: 'd3', date: '2027-01-01', text: 'ESTUDAR CONCURSO PÚBLICO', color: 'red', completed: false }
+        ];
+
+        let goals = [];
+        let selectedColor = 'default';
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function getTodayIsoIn2027() {
+            const now = new Date();
+            const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            return DAY_INDEX_BY_ISO[iso] !== undefined ? iso : '2027-01-01';
+        }
+
+        function loadGoals() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    goals = JSON.parse(saved);
+                } else {
+                    goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
+                    saveGoals();
+                }
+            } catch (e) {
+                goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
+            }
+        }
+
+        function saveGoals() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+            } catch (e) {
+                console.warn('Erro ao salvar no localStorage:', e);
+            }
+        }
+
+        function scrollToDayIndex(idx) {
+            const container = document.getElementById('timelineScroll');
+            const targetLeft = Math.max(0, idx * (COL_WIDTH + COL_GAP) - 20);
+            container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+        }
+
+        function buildMonthNav() {
+            const nav = document.getElementById('monthNav');
+            nav.innerHTML = '';
+            MONTH_RANGES.forEach(mr => {
+                const btn = document.createElement('button');
+                btn.className = 'px-3 py-1 rounded-md bg-zinc-900 border border-white/10 text-[10px] font-extrabold uppercase tracking-wider text-zinc-200 hover:bg-zinc-700 hover:text-white transition whitespace-nowrap cursor-pointer';
+                btn.textContent = mr.name;
+                btn.addEventListener('click', () => scrollToDayIndex(mr.start));
+                nav.appendChild(btn);
+            });
+        }
+
+        function updateColorButtons() {
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                if (btn.dataset.color === selectedColor) {
+                    btn.classList.add('ring-2', 'ring-white', 'scale-105');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-white', 'scale-105');
+                }
+            });
+        }
+
+        function openModal(goal = null, defaultDate = null, defaultColor = null) {
+            const modal = document.getElementById('goalModal');
+            const title = document.getElementById('modalTitle');
+            const deleteBtn = document.getElementById('btnDeleteGoal');
+
+            if (goal) {
+                title.textContent = 'Editar Objetivo Diário';
+                document.getElementById('goalId').value = goal.id;
+                document.getElementById('goalText').value = goal.text;
+                document.getElementById('goalDate').value = goal.date;
+                document.getElementById('goalEndDate').value = goal.endDate || '';
+                document.getElementById('goalCompleted').checked = Boolean(goal.completed);
+                selectedColor = goal.color || 'default';
+                deleteBtn.classList.remove('hidden');
+            } else {
+                title.textContent = 'Novo Objetivo Diário';
+                document.getElementById('goalId').value = '';
+                document.getElementById('goalText').value = '';
+                document.getElementById('goalDate').value = defaultDate || getTodayIsoIn2027();
+                document.getElementById('goalEndDate').value = '';
+                document.getElementById('goalCompleted').checked = false;
+                selectedColor = defaultColor || 'default';
+                deleteBtn.classList.add('hidden');
+            }
+
+            updateColorButtons();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('goalText').focus();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('goalModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderTimeline() {
+            const grid = document.getElementById('dailyGrid');
+            const bgLines = document.getElementById('dailyBgLines');
+            grid.innerHTML = '';
+            bgLines.innerHTML = '';
+
+            const todayIso = getTodayIsoIn2027();
+
+            // 1. Linhas pontilhadas verticais para os 365 dias
+            const monthEnds = new Set(MONTH_RANGES.map(mr => mr.end));
+            DAYS.forEach(d => {
+                const colLine = document.createElement('div');
+                colLine.className = 'daily-bg-line-col' + (monthEnds.has(d.idx) ? ' month-end' : '');
+                bgLines.appendChild(colLine);
+            });
+
+            // 2. Faixas dos meses (Linha 1)
+            MONTH_RANGES.forEach(mr => {
+                const banner = document.createElement('div');
+                banner.className = 'month-banner';
+                banner.style.gridColumn = `${mr.start + 1} / ${mr.end + 2}`;
+                banner.style.gridRow = '1';
+                banner.textContent = `${mr.name} 2027`;
+                grid.appendChild(banner);
+            });
+
+            // 3. Cabeçalhos dos 365 dias (Linha 2)
+            DAYS.forEach(d => {
+                const badge = document.createElement('div');
+                badge.className = 'day-badge';
+                if (d.isWeekend) badge.classList.add('is-weekend');
+                if (d.iso === todayIso) badge.classList.add('is-today');
+                badge.style.gridColumn = `${d.idx + 1} / ${d.idx + 2}`;
+                badge.style.gridRow = '2';
+                badge.innerHTML = `<span class="text-[9px] opacity-70">${d.weekday}</span><span>${d.label}</span>`;
+                badge.title = `Adicionar objetivo em ${d.label}/2027`;
+                badge.addEventListener('click', () => openModal(null, d.iso));
+                grid.appendChild(badge);
+            });
+
+            // 4. Camadas separadas por área
+            let currentRow = 3;
+
+            AREAS.forEach(area => {
+                const areaGoals = goals.filter(g => (g.color || 'default') === area.key);
+
+                // Cabeçalho fixo da área
+                const banner = document.createElement('div');
+                banner.className = `area-banner ${area.bannerClass}`;
+                banner.style.gridColumn = `1 / 366`;
+                banner.style.gridRow = `${currentRow}`;
+                banner.innerHTML = `<span>${area.label}</span><span class="opacity-60 font-semibold text-[10px]">(${areaGoals.length})</span>`;
+                grid.appendChild(banner);
+                currentRow++;
+
+                const startRow = currentRow;
+                let maxAreaRow = startRow;
+                const occupied = new Set();
+
+                // Ordena por data inicial
+                areaGoals.sort((a, b) => {
+                    const ai = DAY_INDEX_BY_ISO[a.date] ?? 0;
+                    const bi = DAY_INDEX_BY_ISO[b.date] ?? 0;
+                    return ai - bi;
+                });
+
+                areaGoals.forEach(goal => {
+                    const startCol = DAY_INDEX_BY_ISO[goal.date];
+                    if (startCol === undefined) return;
+                    let endCol = startCol;
+                    if (goal.endDate && DAY_INDEX_BY_ISO[goal.endDate] !== undefined && DAY_INDEX_BY_ISO[goal.endDate] > startCol) {
+                        endCol = DAY_INDEX_BY_ISO[goal.endDate];
+                    }
+
+                    let row = startRow;
+                    while (true) {
+                        let free = true;
+                        for (let c = startCol; c <= endCol; c++) {
+                            if (occupied.has(`${c}-${row}`)) {
+                                free = false;
+                                break;
+                            }
+                        }
+                        if (free) break;
+                        row++;
+                    }
+
+                    for (let c = startCol; c <= endCol; c++) {
+                        occupied.add(`${c}-${row}`);
+                    }
+                    if (row > maxAreaRow) maxAreaRow = row;
+
+                    const el = document.createElement('div');
+                    el.className = `goal-card color-${goal.color || 'default'} ${goal.completed ? 'goal-completed' : ''}`;
+                    el.style.gridColumn = `${startCol + 1} / ${endCol + 2}`;
+                    el.style.gridRow = `${row}`;
+
+                    if (goal.completed) {
+                        const checkBox = document.createElement('span');
+                        checkBox.className = 'goal-check-box';
+                        checkBox.textContent = '✓';
+                        const label = document.createElement('span');
+                        label.textContent = goal.text;
+                        el.appendChild(checkBox);
+                        el.appendChild(label);
+                    } else {
+                        el.textContent = goal.text;
+                    }
+
+                    el.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openModal(goal);
+                    });
+
+                    grid.appendChild(el);
+                });
+
+                currentRow = maxAreaRow + 1;
+            });
+        }
+
+        // Eventos dos botões
+        document.getElementById('btnAddGoal').addEventListener('click', () => openModal(null));
+        document.getElementById('btnGoToday').addEventListener('click', () => {
+            const todayIso = getTodayIsoIn2027();
+            scrollToDayIndex(DAY_INDEX_BY_ISO[todayIso] ?? 0);
+        });
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedColor = btn.dataset.color;
+                updateColorButtons();
+            });
+        });
+
+        document.getElementById('goalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('goalId').value;
+            const text = document.getElementById('goalText').value.trim().toUpperCase();
+            const date = document.getElementById('goalDate').value;
+            let endDate = document.getElementById('goalEndDate').value;
+            const completed = document.getElementById('goalCompleted').checked;
+
+            if (!text || !date) return;
+            if (endDate && endDate <= date) endDate = '';
+
+            if (id) {
+                const existing = goals.find(g => g.id === id);
+                if (existing) {
+                    existing.text = text;
+                    existing.date = date;
+                    existing.completed = completed;
+                    existing.color = selectedColor;
+                    if (endDate) existing.endDate = endDate;
+                    else delete existing.endDate;
+                }
+                showToast('Objetivo atualizado!');
+            } else {
+                const newGoal = {
+                    id: 'd' + Date.now(),
+                    date,
+                    text,
+                    completed,
+                    color: selectedColor
+                };
+                if (endDate) newGoal.endDate = endDate;
+                goals.push(newGoal);
+                showToast('Objetivo adicionado!');
+            }
+
+            saveGoals();
+            renderTimeline();
+            closeModal();
+        });
+
+        document.getElementById('btnDeleteGoal').addEventListener('click', () => {
+            const id = document.getElementById('goalId').value;
+            if (!id) return;
+            goals = goals.filter(g => g.id !== id);
+            saveGoals();
+            renderTimeline();
+            closeModal();
+            showToast('Objetivo excluído!');
+        });
+
+        // Exportar JSON
+        document.getElementById('btnExportJSON').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(goals, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'linha_do_tempo_diaria_2027.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON exportado!');
+        });
+
+        // Importar JSON
+        document.getElementById('inputImportJSON').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed)) {
+                        goals = parsed;
+                        saveGoals();
+                        renderTimeline();
+                        showToast('JSON importado com sucesso!');
+                    } else {
+                        showToast('Formato JSON inválido.');
+                    }
+                } catch (err) {
+                    showToast('Erro ao ler arquivo JSON.');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        // Limpar tudo com modal próprio (sem confirm)
+        const confirmModal = document.getElementById('confirmModal');
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        });
+        document.getElementById('btnCancelClear').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        });
+        document.getElementById('btnConfirmClear').addEventListener('click', () => {
+            goals = [];
+            saveGoals();
+            renderTimeline();
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            showToast('Objetivos diários limpos!');
+        });
+
+        // Inicialização
+        buildMonthNav();
+        loadGoals();
+        renderTimeline();
+    </script>
+</body>
+</html>
