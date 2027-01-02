@@ -362,6 +362,20 @@
         </div>
     </section>
 
+    <!-- Mapa de 365 quadradinhos + 1 dourado (1° de jan 2028) -->
+    <section class="bg-[#08080a] border-b border-white/10 px-4 py-2 z-30">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[9px] font-extrabold uppercase tracking-widest text-zinc-400">Mapa de 2027 (365 dias + 1º Jan 2028)</span>
+            <div class="flex items-center gap-3 text-[9px] font-bold uppercase text-zinc-400">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[2px] bg-green-500 inline-block"></span> Cumprido</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[2px] bg-red-600 inline-block"></span> Não cumprido</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[2px] bg-zinc-700 inline-block"></span> Futuro / Sem meta</span>
+                <span class="flex items-center gap-1 text-amber-300"><span class="w-2 h-2 rounded-[2px] bg-amber-400 inline-block shadow-[0_0_6px_rgba(250,204,21,0.9)]"></span> 1º Jan 2028</span>
+            </div>
+        </div>
+        <div id="miniYearGrid" class="flex flex-wrap gap-[3px] items-center"></div>
+    </section>
+
     <!-- Área da Linha do Tempo (365 dias) -->
     <main id="timelineScroll" class="timeline-scroll flex-1 p-4">
         <div class="relative inline-block">
@@ -419,14 +433,19 @@
                 </label>
 
                 <div class="flex items-center justify-between pt-2">
-                    <button type="button" id="btnDeleteGoal" class="px-4 py-2 rounded-lg bg-red-900/60 border border-red-500/40 text-red-200 text-xs font-bold uppercase hover:bg-red-800/80 transition cursor-pointer hidden">
-                        Excluir
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btnDeleteGoal" class="px-3 py-2 rounded-lg bg-red-900/60 border border-red-500/40 text-red-200 text-xs font-bold uppercase hover:bg-red-800/80 transition cursor-pointer hidden">
+                            Excluir
+                        </button>
+                        <button type="button" id="btnDuplicateGoal" class="px-3 py-2 rounded-lg bg-blue-900/60 border border-blue-500/40 text-blue-200 text-xs font-bold uppercase hover:bg-blue-800/80 transition cursor-pointer hidden">
+                            Duplicar
+                        </button>
+                    </div>
                     <div class="flex items-center gap-2 ml-auto">
                         <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-lg bg-zinc-800 text-gray-200 text-xs font-bold uppercase hover:bg-zinc-700 transition cursor-pointer">
-                            Cancelar
+                            Fechar
                         </button>
-                        <button type="submit" class="px-4 py-2 rounded-lg bg-white text-black text-xs font-bold uppercase hover:bg-gray-200 transition cursor-pointer">
+                        <button type="submit" id="btnSaveGoal" class="px-4 py-2 rounded-lg bg-white text-black text-xs font-bold uppercase hover:bg-gray-200 transition cursor-pointer">
                             Salvar
                         </button>
                     </div>
@@ -451,7 +470,7 @@
     <div id="toast" class="fixed bottom-5 right-5 bg-white text-black px-4 py-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
     <script>
-        const STORAGE_KEY = 'daily_timeline_goals_2027_v3';
+        const STORAGE_KEY = 'daily_timeline_goals_2027_v6';
         const COL_WIDTH = 118;
         const COL_GAP = 4;
 
@@ -481,18 +500,11 @@
                 const m = d.getMonth();
                 const day = d.getDate();
                 const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const dow = d.getDay();
-                const info = {
-                    idx,
-                    iso,
-                    day,
-                    month: m,
-                    monthName: MONTH_NAMES[m],
-                    weekday: WEEKDAYS[dow],
-                    isWeekend: dow === 0 || dow === 6,
-                    label: `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`
-                };
-                DAYS.push(info);
+                const label = `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`;
+                const weekday = WEEKDAYS[d.getDay()];
+                const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+
+                DAYS.push({ idx, iso, label, weekday, isWeekend, month: m, day });
                 DAY_INDEX_BY_ISO[iso] = idx;
 
                 if (MONTH_RANGES[m].start === -1) MONTH_RANGES[m].start = idx;
@@ -502,23 +514,44 @@
                 idx++;
             }
         })();
-        // Objetivos padrão do arquivo linha_do_tempo_diaria_2027_2.json
+
+        // Objetivos padrão do arquivo linha_do_tempo_diaria_2027_3.json
         const DEFAULT_GOALS = [
             { id: 'd1', date: '2027-01-01', text: '2~3 ORAÇÕES', color: 'blue', completed: true },
-            { id: 'd2', date: '2027-01-01', text: '50 EXERCÍCIOS', color: 'purple', completed: false },
-            { id: 'd3', date: '2027-01-01', text: '3~5H [ESTUDANDO]', color: 'red', completed: false },
+            { id: 'd2', date: '2027-01-01', text: '50 EXERCÍCIOS', color: 'purple', completed: true },
+            { id: 'd3', date: '2027-01-01', text: '3~5H [ESTUDANDO]', color: 'red', completed: true },
             { id: 'd1798774216111', date: '2027-01-01', text: '1 CAPÍTULO', color: 'blue', completed: true },
             { id: 'd1798775471769', date: '2027-01-01', text: 'NÃO CONSUMIR CAFÉ', color: 'default', completed: true },
-            { id: 'd1798775519395', date: '2027-01-01', text: 'NÃO USAR CELULAR', color: 'default', completed: false },
+            { id: 'd1798775519395', date: '2027-01-01', text: 'NÃO USAR CELULAR', color: 'default', completed: true },
             { id: 'd1798775591060', date: '2027-01-01', text: 'PREGAR O EVANGELHO ON-LINE', color: 'blue', completed: false },
             { id: 'd1798775727587', date: '2027-01-01', text: 'FAZER R$70', color: 'green', completed: true },
-            { id: 'd1798776404887', date: '2027-01-01', text: 'NOVA PERSONALIDADE\n[NÃO SORRIR]', color: 'default', completed: false },
             { id: 'd1798776423297', date: '2027-01-01', text: 'CRIAR CAMADA DE BLOQUEIO\n[CONTRA MASTURBAÇÃO]', color: 'default', completed: false },
-            { id: 'd1798777021649', date: '2027-01-01', text: 'CONSURMIR ACIMA\nDE 2500KCAL', color: 'purple', completed: false },
-            { id: 'd1798779701261', date: '2027-01-01', text: 'ME PREPARAR PARA MINHA ESPOSA', color: 'blue', completed: false },
+            { id: 'd1798777021649', date: '2027-01-01', text: 'CONSUMIR ACIMA\nDE 2500KCAL', color: 'purple', completed: true },
+            {
+                id: 'd1798779701261',
+                date: '2027-01-01',
+                text: 'ME PREPARAR PARA MINHA ESPOSA',
+                color: 'blue',
+                completed: false,
+                description: 'Pense bem antes de SE DEITAR COM PROSTITUTAS e FAZER SEXO FORA DO CASAMENTO.\nEu sonho em ter uma esposa, então tenho que me preservar.\nPois se eu escolho DESOBEDECER a Deus ao me deitar com mulheres fora do casamento, COMO EU ESPERO QUE DEUS ME DÊ ALGUÉM PARA CASAR?\n\nMinhas decisões definem meu futuro!'
+            },
             { id: 'd1798779725442', date: '2027-01-01', text: 'PROFETIZAÇÃO', color: 'blue', completed: true },
-            { id: 'd1798779915441', date: '2027-01-01', text: 'CONSAGRAÇÃO', color: 'blue', completed: true },
-            { id: 'd1798781000421', date: '2027-01-01', text: 'ANÁLISE DE DECISÕES\nQUE TOMO DIANTE DE DEUS', color: 'blue', completed: false }
+            {
+                id: 'd1798779915441',
+                date: '2027-01-01',
+                text: 'CONSAGRAÇÃO',
+                color: 'blue',
+                completed: true,
+                description: '> TER MINHA PRIMEIRA MOTOCICLETA'
+            },
+            {
+                id: 'd1798784708436',
+                date: '2027-01-01',
+                text: 'NÃO CONTAR MEUS OBJETIVOS\nA TERCEIROS',
+                color: 'default',
+                completed: false,
+                description: 'Deus te manda ficar com a boca fechada\nnão conte nada para ninguém'
+            }
         ];
 
         let goals = [];
@@ -598,6 +631,55 @@
             if (metEl) metEl.textContent = metCount;
             if (missedEl) missedEl.textContent = missedCount;
             if (emptyEl) emptyEl.textContent = emptyCount;
+
+            renderMiniYearGrid();
+        }
+
+        function renderMiniYearGrid() {
+            const container = document.getElementById('miniYearGrid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const realToday = getRealTodayIso();
+
+            DAYS.forEach(d => {
+                const sq = document.createElement('button');
+                sq.type = 'button';
+                const stats = getDayStats(d.iso);
+                const isFuture = d.iso > realToday;
+
+                let colorCls = 'bg-zinc-700/80 border-white/10';
+                let titleStatus = 'Sem meta / Futuro';
+
+                if (isFuture) {
+                    colorCls = 'bg-zinc-800 border-zinc-700';
+                    titleStatus = 'Dia ainda não chegou';
+                } else if (stats.status === 'met') {
+                    colorCls = 'bg-green-500 border-green-300';
+                    titleStatus = `Cumprido (${stats.pct}%)`;
+                } else if (stats.status === 'missed') {
+                    colorCls = 'bg-red-600 border-red-400';
+                    titleStatus = `Não cumprido (${stats.pct}%)`;
+                }
+
+                const ringCls = d.iso === selectedDayIso ? ' ring-1 ring-white scale-125' : '';
+                sq.className = `w-[9px] h-[9px] rounded-[2px] border cursor-pointer transition-transform hover:scale-125 ${colorCls}${ringCls}`;
+                sq.title = `${d.label}/2027 — ${titleStatus}`;
+                sq.addEventListener('click', () => {
+                    selectedDayIso = d.iso;
+                    scrollToDayIndex(d.idx);
+                    updateDailyProgress(d.iso);
+                });
+                container.appendChild(sq);
+            });
+
+            // Quadradinho dourado especial para 1º de janeiro de 2028
+            const sq2028 = document.createElement('button');
+            sq2028.type = 'button';
+            sq2028.className = 'w-[11px] h-[11px] rounded-[2px] bg-gradient-to-br from-yellow-300 to-amber-500 border border-yellow-100 shadow-[0_0_8px_rgba(250,204,21,0.9)] cursor-pointer transition-transform hover:scale-125 ml-1';
+            sq2028.title = '1º de Janeiro de 2028 — Dia Dourado!';
+            sq2028.addEventListener('click', () => scrollToDayIndex(365));
+            container.appendChild(sq2028);
         }
 
         function getDaysUntil2028() {
@@ -709,10 +791,7 @@
         }
 
         function openModal(goal = null, defaultDate = null, defaultColor = null) {
-            if (goal && isGoalLocked(goal)) {
-                showToast('🔒 Dia passado bloqueado! O que ficou para trás não se altera.');
-                return;
-            }
+            const locked = Boolean(goal && isGoalLocked(goal));
             if (!goal && defaultDate && isPastDate(defaultDate)) {
                 showToast('🔒 Dia passado bloqueado! Não é possível criar objetivos no passado.');
                 return;
@@ -721,33 +800,61 @@
             const modal = document.getElementById('goalModal');
             const title = document.getElementById('modalTitle');
             const deleteBtn = document.getElementById('btnDeleteGoal');
+            const duplicateBtn = document.getElementById('btnDuplicateGoal');
+            const saveBtn = document.getElementById('btnSaveGoal');
+
+            const textInput = document.getElementById('goalText');
+            const descInput = document.getElementById('goalDescription');
+            const dateInput = document.getElementById('goalDate');
+            const endDateInput = document.getElementById('goalEndDate');
+            const completedInput = document.getElementById('goalCompleted');
 
             if (goal) {
-                title.textContent = 'Editar Objetivo Diário';
+                title.textContent = locked ? '🔒 Visualizar Objetivo (Bloqueado)' : 'Editar Objetivo Diário';
                 document.getElementById('goalId').value = goal.id;
-                document.getElementById('goalText').value = goal.text;
-                document.getElementById('goalDescription').value = goal.description || '';
-                document.getElementById('goalDate').value = goal.date;
-                document.getElementById('goalEndDate').value = goal.endDate || '';
-                document.getElementById('goalCompleted').checked = Boolean(goal.completed);
+                textInput.value = goal.text;
+                descInput.value = goal.description || '';
+                dateInput.value = goal.date;
+                endDateInput.value = goal.endDate || '';
+                completedInput.checked = Boolean(goal.completed);
                 selectedColor = goal.color || 'default';
-                deleteBtn.classList.remove('hidden');
+                duplicateBtn.classList.remove('hidden');
+
+                if (locked) {
+                    deleteBtn.classList.add('hidden');
+                    saveBtn.classList.add('hidden');
+                } else {
+                    deleteBtn.classList.remove('hidden');
+                    saveBtn.classList.remove('hidden');
+                }
             } else {
                 title.textContent = 'Novo Objetivo Diário';
                 document.getElementById('goalId').value = '';
-                document.getElementById('goalText').value = '';
-                document.getElementById('goalDescription').value = '';
-                document.getElementById('goalDate').value = defaultDate || getTodayIsoIn2027();
-                document.getElementById('goalEndDate').value = '';
-                document.getElementById('goalCompleted').checked = false;
+                textInput.value = '';
+                descInput.value = '';
+                dateInput.value = defaultDate || getTodayIsoIn2027();
+                endDateInput.value = '';
+                completedInput.checked = false;
                 selectedColor = defaultColor || 'default';
                 deleteBtn.classList.add('hidden');
+                duplicateBtn.classList.add('hidden');
+                saveBtn.classList.remove('hidden');
             }
+
+            textInput.disabled = locked;
+            descInput.disabled = locked;
+            dateInput.disabled = locked;
+            endDateInput.disabled = locked;
+            completedInput.disabled = locked;
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.disabled = locked;
+                btn.classList.toggle('opacity-60', locked);
+            });
 
             updateColorButtons();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            document.getElementById('goalText').focus();
+            if (!locked) textInput.focus();
         }
 
         function closeModal() {
@@ -1016,6 +1123,43 @@
             renderTimeline();
             closeModal();
             showToast('Objetivo excluído!');
+        });
+
+        // Duplicar objetivo (copia título, área e descrição para hoje/data editável)
+        document.getElementById('btnDuplicateGoal').addEventListener('click', () => {
+            const id = document.getElementById('goalId').value;
+            const existing = goals.find(g => g.id === id);
+            if (!existing) return;
+
+            const todayIso = getTodayIsoIn2027();
+            const modal = document.getElementById('goalModal');
+            document.getElementById('modalTitle').textContent = 'Duplicar Objetivo';
+            document.getElementById('goalId').value = '';
+            document.getElementById('goalText').value = existing.text;
+            document.getElementById('goalDescription').value = existing.description || '';
+            document.getElementById('goalDate').value = todayIso;
+            document.getElementById('goalEndDate').value = '';
+            document.getElementById('goalCompleted').checked = false;
+            selectedColor = existing.color || 'default';
+
+            document.getElementById('goalText').disabled = false;
+            document.getElementById('goalDescription').disabled = false;
+            document.getElementById('goalDate').disabled = false;
+            document.getElementById('goalEndDate').disabled = false;
+            document.getElementById('goalCompleted').disabled = false;
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60');
+            });
+            document.getElementById('btnDeleteGoal').classList.add('hidden');
+            document.getElementById('btnDuplicateGoal').classList.add('hidden');
+            document.getElementById('btnSaveGoal').classList.remove('hidden');
+
+            updateColorButtons();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('goalDate').focus();
+            showToast('Cópia pronta! Escolha a data e clique em Salvar.');
         });
 
         // Exportar JSON
